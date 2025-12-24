@@ -9,7 +9,6 @@ const AddProduct = () => {
         name: '',
         description: '',
         price: '',
-        shipping: '',
         quantity: '',
         photo: '',
         loading: false,
@@ -24,7 +23,6 @@ const AddProduct = () => {
         name,
         description,
         price,
-        shipping,
         quantity,
         loading,
         error,
@@ -59,7 +57,7 @@ const AddProduct = () => {
         setValues(prev => ({ ...prev, error: '', loading: true }));
 
         // Verificar que todos los campos estén presentes antes de enviar
-        if (!name || !description || !price || !quantity || !shipping) {
+        if (!name || !description || !price || !quantity) {
             setValues(prev => ({ ...prev, error: 'All fields are required', loading: false }));
             return;
         }
@@ -70,7 +68,7 @@ const AddProduct = () => {
         submitFormData.set('description', description);
         submitFormData.set('price', price);
         submitFormData.set('quantity', quantity);
-        submitFormData.set('shipping', shipping);
+        submitFormData.set('shipping', '0'); // Los cursos no requieren envío
         if (values.photo) {
             submitFormData.set('photo', values.photo);
         }
@@ -86,7 +84,6 @@ const AddProduct = () => {
                     photo: '',
                     price: '',
                     quantity: '',
-                    shipping: '',
                     loading: false,
                     createdProduct: data.name,
                     formData: new FormData()
@@ -98,44 +95,84 @@ const AddProduct = () => {
     };
 
     const newPostForm = () => (
-        <form className="mb-3" onSubmit={clickSubmit}>
-            <h4>Foto del producto</h4>
-            <div className="form-group">
-                <label className="btn btn-secondary">
-                    <input onChange={handleChange('photo')} type="file" name="photo" accept="image/*" />
+        <form className="mb-3 add-product-form" onSubmit={clickSubmit}>
+            <div className="form-group add-product-photo-group">
+                <label className="add-product-photo-label">
+                    <h4 className="add-product-section-title">Foto del producto</h4>
+                    <div className="add-product-file-wrapper">
+                        <input 
+                            onChange={handleChange('photo')} 
+                            type="file" 
+                            name="photo" 
+                            accept="image/*" 
+                            className="add-product-file-input"
+                        />
+                        <span className="add-product-file-button">
+                            {values.photo ? 'Cambiar imagen' : 'Seleccionar imagen'}
+                        </span>
+                        {values.photo && (
+                            <span className="add-product-file-name">{values.photo.name}</span>
+                        )}
+                    </div>
                 </label>
             </div>
 
             <div className="form-group">
-                <label className="text-muted">Nombre</label>
-                <input onChange={handleChange('name')} type="text" className="form-control" value={name} />
+                <label className="add-product-label">Nombre</label>
+                <input 
+                    onChange={handleChange('name')} 
+                    type="text" 
+                    className="form-control add-product-input" 
+                    value={name}
+                    placeholder="Nombre del producto"
+                />
             </div>
 
             <div className="form-group">
-                <label className="text-muted">Descripción</label>
-                <textarea onChange={handleChange('description')} className="form-control" value={description} />
+                <label className="add-product-label">Descripción</label>
+                <textarea 
+                    onChange={handleChange('description')} 
+                    className="form-control add-product-textarea" 
+                    value={description}
+                    rows="5"
+                    placeholder="Describe el producto..."
+                />
             </div>
 
-            <div className="form-group">
-                <label className="text-muted">Precio</label>
-                <input onChange={handleChange('price')} type="number" className="form-control" value={price} />
+            <div className="add-product-row">
+                <div className="form-group add-product-col">
+                    <label className="add-product-label">Precio (€)</label>
+                    <input 
+                        onChange={handleChange('price')} 
+                        type="number" 
+                        className="form-control add-product-input" 
+                        value={price}
+                        placeholder="0.00"
+                        step="0.01"
+                        min="0"
+                    />
+                </div>
+
+                <div className="form-group add-product-col">
+                    <label className="add-product-label">Cantidad</label>
+                    <input 
+                        onChange={handleChange('quantity')} 
+                        type="number" 
+                        className="form-control add-product-input" 
+                        value={quantity}
+                        placeholder="0"
+                        min="0"
+                    />
+                </div>
             </div>
 
-            <div className="form-group">
-                <label className="text-muted">Envío</label>
-                <select onChange={handleChange('shipping')} className="form-control" value={shipping}>
-                    <option value="">Selecciona una opción</option>
-                    <option value="0">No</option>
-                    <option value="1">Sí</option>
-                </select>
-            </div>
-
-            <div className="form-group">
-                <label className="text-muted">Cantidad</label>
-                <input onChange={handleChange('quantity')} type="number" className="form-control" value={quantity} />
-            </div>
-
-            <button className="btn btn-outline-primary">Crear producto</button>
+            <button 
+                type="submit"
+                className="btn btn-outline-primary add-product-submit-btn"
+                disabled={loading}
+            >
+                {loading ? 'Creando...' : 'Crear producto'}
+            </button>
         </form>
     );
 
@@ -159,13 +196,17 @@ const AddProduct = () => {
         );
 
     return (
-        <Layout title="Agregar un nuevo producto" description={`Hola ${user.name}, ¿listo para agregar un nuevo producto?`}>
-            <div className="row">
-                <div className="col-md-8 offset-md-2">
-                    {showLoading()}
-                    {showSuccess()}
-                    {showError()}
-                    {newPostForm()}
+        <Layout title="Agregar un nuevo producto" description={`Hola ${user.name}, ¿listo para agregar un nuevo producto?`} className="container-fluid add-product-page">
+            <div className="row add-product-row">
+                <div className="col-12 col-lg-10 col-xl-8 mx-auto add-product-col">
+                    <div className="card add-product-card">
+                        <div className="card-body">
+                            {showLoading()}
+                            {showSuccess()}
+                            {showError()}
+                            {newPostForm()}
+                        </div>
+                    </div>
                 </div>
             </div>
         </Layout>

@@ -6,6 +6,7 @@ const { errorHandler } = require('../helpers/dbErrorHandler');
 
 exports.productById = async (req, res, next, id) => {
     try {
+        // Cargar el producto con todos los campos, incluyendo photo.data
         const product = await Product.findById(id).exec();
         
         if (!product) {
@@ -13,9 +14,18 @@ exports.productById = async (req, res, next, id) => {
                 error: 'Product not found'
             });
         }
+        
+        // Verificar si tiene foto
+        if (product.photo && product.photo.data) {
+            console.log(`Product ${id} has photo: ${product.photo.data.length} bytes, type: ${product.photo.contentType}`);
+        } else {
+            console.log(`Product ${id} has NO photo`);
+        }
+        
         req.product = product;
         next();
     } catch (err) {
+        console.error('Error in productById:', err);
         return res.status(400).json({
             error: 'Product not found'
         });
@@ -51,20 +61,21 @@ exports.create = (req, res) => {
 
         console.log('Normalized Product fields:', { name, description, price, quantity, shipping });
 
-        if (!name || !description || !price || quantity === undefined || quantity === '' || shipping === undefined || shipping === '' || shipping === 'Please select') {
-            console.log('Missing fields:', { name: !!name, description: !!description, price: !!price, quantity: !!quantity, shipping: shipping });
+        if (!name || !description || !price || quantity === undefined || quantity === '') {
+            console.log('Missing fields:', { name: !!name, description: !!description, price: !!price, quantity: !!quantity });
             return res.status(400).json({
                 error: 'All fields are required'
             });
         }
 
         // Crear objeto normalizado con los campos
+        // Los cursos no requieren envío, siempre será false
         const productData = {
             name,
             description,
             price,
             quantity,
-            shipping: shipping === '1' || shipping === 'true' || shipping === true
+            shipping: false // Los cursos son digitales, no requieren envío
         };
 
         let product = new Product(productData);
@@ -271,15 +282,36 @@ exports.listBySearch = async (req, res) => {
 };
 
 exports.photo = (req, res) => {
-    if (req.product && req.product.photo && req.product.photo.data) {
-        res.set('Content-Type', req.product.photo.contentType || 'image/jpeg');
-        res.set('Content-Length', req.product.photo.data.length);
-        return res.send(req.product.photo.data);
+    try {
+        if (req.product && req.product.photo && req.product.photo.data) {
+            const imageData = req.product.photo.data;
+            const contentType = req.product.photo.contentType || 'image/jpeg';
+            
+            // Verificar que los datos no estén vacíos
+            if (!imageData || imageData.length === 0) {
+                console.error('Photo data is empty for product:', req.product._id);
+                return res.status(404).json({
+                    error: 'Photo data is empty'
+                });
+            }
+            
+            res.set('Content-Type', contentType);
+            res.set('Content-Length', imageData.length);
+            res.set('Cache-Control', 'public, max-age=31536000'); // Cache por 1 año
+            return res.send(imageData);
+        }
+        
+        // Si no hay foto, devolver un error 404 con mensaje claro
+        console.error('Photo not found for product:', req.product ? req.product._id : 'unknown');
+        return res.status(404).json({
+            error: 'Photo not found for this product'
+        });
+    } catch (error) {
+        console.error('Error serving photo:', error);
+        return res.status(500).json({
+            error: 'Error serving photo'
+        });
     }
-    // Si no hay foto, devolver un error 404 con mensaje claro
-    return res.status(404).json({
-        error: 'Photo not found for this product'
-    });
 };
 
 exports.listSearch = async (req, res) => {

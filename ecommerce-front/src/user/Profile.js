@@ -56,36 +56,90 @@ const Profile = ({ match }) => {
 
     const redirectUser = success => {
         if (success) {
-            return <Redirect to="/cart" />;
+            return <Redirect to="/user/dashboard" />;
         }
     };
 
     const profileUpdate = (name, email, password) => (
-        <form>
-            <div className="form-group">
-                <label className="text-muted">Name</label>
-                <input type="text" onChange={handleChange('name')} className="form-control" value={name} />
-            </div>
-            <div className="form-group">
-                <label className="text-muted">Email</label>
-                <input type="email" onChange={handleChange('email')} className="form-control" value={email} />
-            </div>
-            <div className="form-group">
-                <label className="text-muted">Password</label>
-                <input type="password" onChange={handleChange('password')} className="form-control" value={password} />
-            </div>
+        <div className="signin-form-container">
+            <form className="signin-form">
+                <div className="form-group">
+                    <label className="signin-label">
+                        Nombre
+                    </label>
+                    <input 
+                        type="text" 
+                        onChange={handleChange('name')} 
+                        className="form-control signin-input" 
+                        value={name}
+                        placeholder="Tu nombre completo"
+                    />
+                </div>
+                <div className="form-group">
+                    <label className="signin-label">
+                        Correo electrónico
+                    </label>
+                    <input 
+                        type="email" 
+                        onChange={handleChange('email')} 
+                        className="form-control signin-input" 
+                        value={email}
+                        placeholder="tu@email.com"
+                    />
+                </div>
+                <div className="form-group">
+                    <label className="signin-label">
+                        Contraseña
+                    </label>
+                    <input 
+                        type="password" 
+                        onChange={handleChange('password')} 
+                        className="form-control signin-input" 
+                        value={password}
+                        placeholder="Deja en blanco si no quieres cambiar la contraseña"
+                    />
+                </div>
 
-            <button onClick={clickSubmit} className="btn btn-primary">
-                Submit
-            </button>
-        </form>
+                <button 
+                    onClick={clickSubmit} 
+                    className="btn btn-primary signin-submit-btn"
+                >
+                    ✨ Actualizar datos
+                </button>
+            </form>
+        </div>
+    );
+
+    const showError = () => (
+        <div 
+            className="alert alert-danger signin-error" 
+            style={{ display: error ? '' : 'none' }}
+        >
+            {error}
+        </div>
+    );
+
+    const showSuccess = () => (
+        <div 
+            className="alert alert-info signin-success" 
+            style={{ display: success ? '' : 'none' }}
+        >
+            Perfil actualizado correctamente
+        </div>
     );
 
     return (
-        <Layout title="Profile" description="Update your profile" className="container-fluid">
-            <h2 className="mb-4">Profile update</h2>
-            {profileUpdate(name, email, password)}
-            {redirectUser(success)}
+        <Layout 
+            title="Actualizar perfil" 
+            description="Actualiza tu información personal" 
+            className="container-fluid"
+        >
+            <div className="signin-page-wrapper">
+                {showSuccess()}
+                {showError()}
+                {profileUpdate(name, email, password)}
+                {redirectUser(success)}
+            </div>
         </Layout>
     );
 };
