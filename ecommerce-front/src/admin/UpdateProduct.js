@@ -9,7 +9,6 @@ const UpdateProduct = ({ match }) => {
         name: '',
         description: '',
         price: '',
-        shipping: '',
         quantity: '',
         photo: '',
         loading: false,
@@ -24,7 +23,6 @@ const UpdateProduct = ({ match }) => {
         name,
         description,
         price,
-        shipping,
         quantity,
         loading,
         error,
@@ -44,7 +42,6 @@ const UpdateProduct = ({ match }) => {
                     name: data.name,
                     description: data.description,
                     price: data.price,
-                    shipping: data.shipping,
                     quantity: data.quantity,
                     formData: new FormData()
                 });
@@ -58,13 +55,18 @@ const UpdateProduct = ({ match }) => {
 
     const handleChange = name => event => {
         const value = name === 'photo' ? event.target.files[0] : event.target.value;
-        formData.set(name, value);
+        if (name !== 'photo') {
+            formData.set(name, value);
+        }
         setValues({ ...values, [name]: value });
     };
 
     const clickSubmit = event => {
         event.preventDefault();
         setValues({ ...values, error: '', loading: true });
+
+        // Asegurar que shipping siempre sea false (cursos no requieren envío)
+        formData.set('shipping', '0');
 
         updateProduct(match.params.productId, user._id, token, formData).then(data => {
             if (data.error) {
@@ -108,15 +110,6 @@ const UpdateProduct = ({ match }) => {
             <div className="form-group">
                 <label className="text-muted">Precio</label>
                 <input onChange={handleChange('price')} type="number" className="form-control" value={price} />
-            </div>
-
-            <div className="form-group">
-                <label className="text-muted">Envío</label>
-                <select onChange={handleChange('shipping')} className="form-control">
-                    <option>Selecciona una opción</option>
-                    <option value="0">No</option>
-                    <option value="1">Sí</option>
-                </select>
             </div>
 
             <div className="form-group">

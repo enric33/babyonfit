@@ -35,38 +35,57 @@ const ManageProducts = () => {
 
     return (
         <Layout
-            title="Manage Products"
-            description="Perform CRUD on products"
+            title="Administrar productos"
+            description="Gestiona todos los productos de la tienda"
             className="container-fluid"
         >
             <div className="row">
                 <div className="col-12">
-                    <h2 className="text-center">
-                        Total {products.length} products
-                    </h2>
-                    <hr />
-                    <ul className="list-group">
-                        {products.map((p, i) => (
-                            <li
-                                key={i}
-                                className="list-group-item d-flex justify-content-between align-items-center"
-                            >
-                                <strong>{p.name}</strong>
-                                <Link to={`/admin/product/update/${p._id}`}>
-                                    <span className="badge badge-warning badge-pill">
-                                        Update
-                                    </span>
-                                </Link>
-                                <span
-                                    onClick={() => destroy(p._id)}
-                                    className="badge badge-danger badge-pill"
-                                >
-                                    Delete
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                    <br />
+                    <div className="card mb-4">
+                        <div className="card-header">
+                            <h3 className="mb-0">Total de productos: {products.length}</h3>
+                        </div>
+                        <div className="card-body">
+                            {products.length === 0 ? (
+                                <p className="text-center text-muted">No hay productos disponibles</p>
+                            ) : (
+                                <ul className="list-group">
+                                    {products.map((p, i) => (
+                                        <li
+                                            key={i}
+                                            className="list-group-item manage-product-item"
+                                        >
+                                            <div className="manage-product-content">
+                                                <div className="manage-product-info">
+                                                    <strong className="manage-product-name">{p.name}</strong>
+                                                    <span className="manage-product-price">{p.price} €</span>
+                                                </div>
+                                                <div className="manage-product-actions">
+                                                    <Link 
+                                                        to={`/admin/product/update/${p._id}`}
+                                                        className="btn btn-outline-primary manage-product-btn"
+                                                    >
+                                                        <span className="btn-text-full">Actualizar producto</span>
+                                                        <span className="btn-text-short">Actualizar</span>
+                                                    </Link>
+                                                    <button
+                                                        onClick={() => {
+                                                            if (window.confirm(`¿Estás seguro de que quieres eliminar "${p.name}"?`)) {
+                                                                destroy(p._id);
+                                                            }
+                                                        }}
+                                                        className="btn btn-outline-danger manage-product-btn"
+                                                    >
+                                                        Eliminar
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+                    </div>
                 </div>
             </div>
         </Layout>
