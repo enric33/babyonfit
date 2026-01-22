@@ -9,9 +9,15 @@ const Dashboard = () => {
     const [history, setHistory] = useState([]);
 
     const auth = isAuthenticated();
-    const user = auth && auth.user ? auth.user : {};
+    
+    // Validación defensiva: si no hay autenticación, mostrar mensaje
+    if (!auth || !auth.user) {
+        return <Layout title="Panel" description="Por favor inicia sesión" />;
+    }
+    
+    const user = auth.user;
     const { _id, name, email, role } = user;
-    const token = auth ? auth.token : '';
+    const token = auth.token || '';
 
     const init = (userId, token) => {
         getPurchaseHistory(userId, token).then(data => {
@@ -30,6 +36,9 @@ const Dashboard = () => {
     }, [_id, token]);
 
     const userLinks = () => {
+        // Validación defensiva: verificar que _id existe antes de usarlo
+        const profileLink = _id ? `/profile/${_id}` : '/profile';
+        
         return (
             <div className="card">
                 <h4 className="card-header">Enlaces rápidos</h4>
@@ -40,7 +49,7 @@ const Dashboard = () => {
                         </Link>
                     </li>
                     <li className="list-group-item">
-                        <Link className="nav-link" to={`/profile/${_id}`}>
+                        <Link className="nav-link" to={profileLink}>
                             Actualizar perfil
                         </Link>
                     </li>
@@ -65,27 +74,44 @@ const Dashboard = () => {
     };
 
     const purchaseHistory = history => {
+        // Validación defensiva: si no hay historial o está vacío
+        if (!history || !Array.isArray(history) || history.length === 0) {
+            return (
+                <div className="card mb-5">
+                    <h3 className="card-header">Historial de compras</h3>
+                    <ul className="list-group">
+                        <li className="list-group-item">
+                            <p className="text-muted">No tienes compras realizadas aún.</p>
+                        </li>
+                    </ul>
+                </div>
+            );
+        }
+        
         return (
             <div className="card mb-5">
                 <h3 className="card-header">Historial de compras</h3>
                 <ul className="list-group">
                     <li className="list-group-item">
                         {history.map((h, i) => {
+                            // Validación defensiva: verificar que h y h.products existan
+                            if (!h || !h.products || !Array.isArray(h.products)) {
+                                return null;
+                            }
                             return (
-                                <div>
+                                <div key={i}>
                                     <hr />
-                                    {h.products.map((p, i) => {
+                                    {h.products.map((p, pIndex) => {
+                                        if (!p) return null;
                                         return (
-                                            <div key={i}>
-                                                <h6>Producto: {p.name}</h6>
+                                            <div key={pIndex}>
+                                                <h6>Producto: {p.name || 'Sin nombre'}</h6>
                                                 <h6>
-                                                    Precio: {p.price} €
+                                                    Precio: {p.price || 0} €
                                                 </h6>
                                                 <h6>
                                                     Fecha de compra:{" "}
-                                                    {moment(
-                                                        p.createdAt
-                                                    ).fromNow()}
+                                                    {p.createdAt ? moment(p.createdAt).fromNow() : 'Fecha no disponible'}
                                                 </h6>
                                             </div>
                                         );
@@ -99,14 +125,10 @@ const Dashboard = () => {
         );
     };
 
-    if (!auth || !auth.user) {
-        return <Layout title="Panel" description="Por favor inicia sesión" />;
-    }
-
     return (
         <Layout
             title="Panel"
-            description={`Hola ${name}!`}
+            description={`Hola ${name || 'Usuario'}!`}
             className="container-fluid"
         >
             <div className="row">

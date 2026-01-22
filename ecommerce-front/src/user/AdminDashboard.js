@@ -4,9 +4,20 @@ import { isAuthenticated } from "../auth";
 import { Link } from "react-router-dom";
 
 const AdminDashboard = () => {
-    const {
-        user: { name, email, role }
-    } = isAuthenticated();
+    const auth = isAuthenticated();
+    
+    // Validación defensiva: si no hay autenticación, mostrar mensaje
+    if (!auth || !auth.user) {
+        return (
+            <Layout
+                title="Panel"
+                description="Por favor inicia sesión"
+                className="container-fluid"
+            />
+        );
+    }
+    
+    const { name, email, role } = auth.user;
 
     const adminLinks = () => {
         return (

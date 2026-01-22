@@ -137,14 +137,26 @@ const Signin = () => {
 
     const redirectUser = () => {
         if (redirectToReferrer) {
-            if (user && user.role === 1) {
-                return <Redirect to="/admin/dashboard" />;
-            } else {
-                return <Redirect to="/user/dashboard" />;
+            // Esperar un momento para asegurar que la autenticación esté completamente guardada
+            // antes de redirigir, especialmente en móvil
+            const auth = isAuthenticated();
+            if (auth && auth.user) {
+                if (auth.user.role === 1) {
+                    return <Redirect to="/admin/dashboard" />;
+                } else {
+                    return <Redirect to="/user/dashboard" />;
+                }
             }
         }
-        if (isAuthenticated()) {
-            return <Redirect to="/" />;
+        // Verificar autenticación de forma segura
+        try {
+            const auth = isAuthenticated();
+            if (auth && auth.user) {
+                return <Redirect to="/" />;
+            }
+        } catch (e) {
+            // Si hay error al verificar autenticación, no redirigir
+            console.error('Error checking authentication:', e);
         }
     };
 

@@ -7,7 +7,20 @@ import { getProducts, deleteProduct } from "./apiAdmin";
 const ManageProducts = () => {
     const [products, setProducts] = useState([]);
 
-    const { user, token } = isAuthenticated();
+    const auth = isAuthenticated();
+    
+    // Validación defensiva: si no hay autenticación, mostrar mensaje
+    if (!auth || !auth.user || !auth.token) {
+        return (
+            <Layout
+                title="Administrar productos"
+                description="Por favor inicia sesión"
+                className="container-fluid"
+            />
+        );
+    }
+    
+    const { user, token } = auth;
 
     const loadProducts = () => {
         console.log('[ManageProducts] loadProducts llamando API...');
