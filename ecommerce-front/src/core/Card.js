@@ -18,12 +18,12 @@ const Card = ({
   const [count, setCount] = useState(initialCount);
   const [inputValue, setInputValue] = useState(initialCount.toString());
   
-  // Sincronizar inputValue cuando cambie product.count desde fuera
+  // Sincronizar inputValue cuando cambie product.count o el producto completo
   useEffect(() => {
     const newCount = product.count || 1;
     setCount(newCount);
     setInputValue(newCount.toString());
-  }, [product.count]);
+  }, [product.count, product._id]);
 
   const addToCart = () => {
     // console.log('added');

@@ -3,11 +3,21 @@ import React from 'react';
 export class ErrorBoundary extends React.Component {
     state = { hasError: false };
 
-    static getDerivedStateFromError() {
+    static getDerivedStateFromError(error) {
+        // Ignorar errores de removeChild que no son críticos
+        if (error && error.message && error.message.includes('removeChild')) {
+            console.warn('Error de removeChild ignorado (no crítico):', error);
+            return { hasError: false };
+        }
         return { hasError: true };
     }
 
     componentDidCatch(error, info) {
+        // Ignorar errores de removeChild que no son críticos
+        if (error && error.message && error.message.includes('removeChild')) {
+            console.warn('Error de removeChild ignorado (no crítico):', error);
+            return;
+        }
         console.error('ErrorBoundary:', error, info);
     }
 

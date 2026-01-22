@@ -18,9 +18,9 @@ const Cart = () => {
             <div>
                 <h2>Tu carrito tiene {`${items.length}`} {items.length === 1 ? 'producto' : 'productos'}</h2>
 
-                {items.map((product, i) => (
+                {items.map((product) => (
                     <Card
-                        key={i}
+                        key={product._id}
                         product={product}
                         showAddToCartButton={false}
                         cartUpdate={true}
@@ -74,8 +74,6 @@ const Cart = () => {
                 ) : (
                     <div className="col-12 cart-summary-col cart-empty-center">
                         {noItemsMessage()}
-                        {showSummaryTitle && <h2 className="mb-3">Resumen del carrito</h2>}
-                        <Checkout products={items} setRun={setRun} run={run} />
                     </div>
                 )}
             </div>

@@ -53,47 +53,60 @@ const Checkout = ({ products, setRun = f => f, run = undefined }) => {
     const instanceRef = useRef(null);
 
     useEffect(() => {
+        let isMounted = true;
         // Capturar referencias al inicio del efecto para usar en cleanup
         const currentDropInRef = dropInRef.current;
         
-        if (!data.clientToken || !currentDropInRef || products.length === 0) {
-            return;
+        // Si no hay productos, hacer cleanup seguro y salir
+        if (products.length === 0) {
+            const safeCleanup = async () => {
+                if (instanceRef.current) {
+                    try {
+                        await instanceRef.current.teardown();
+                    } catch (err) {
+                        // Ignorar todos los errores cuando el carrito está vacío
+                    }
+                    instanceRef.current = null;
+                }
+                // No limpiar innerHTML ni actualizar estado cuando el componente se está desmontando
+            };
+            safeCleanup();
+            return () => {
+                isMounted = false;
+            };
+        }
+        
+        if (!data.clientToken || !currentDropInRef) {
+            return () => {
+                isMounted = false;
+            };
         }
 
         const cleanup = async () => {
             if (instanceRef.current) {
-                // Verificar que el nodo DOM todavía existe antes de hacer teardown
-                const ref = dropInRef.current;
-                if (ref && ref.parentNode) {
-                    try {
-                        await instanceRef.current.teardown();
-                    } catch (err) {
-                        // Ignorar errores de teardown si ya fue destruido o el nodo no existe
-                        if (err.code !== 'METHOD_CALLED_AFTER_TEARDOWN' && 
-                            !err.message?.includes('removeChild') &&
-                            !err.message?.includes('null')) {
-                            console.warn('Error during teardown:', err);
-                        }
-                    }
+                try {
+                    await instanceRef.current.teardown();
+                } catch (err) {
+                    // Ignorar todos los errores de teardown, especialmente removeChild
                 }
                 instanceRef.current = null;
             }
-            // Limpiar también el estado de instance solo si el componente sigue montado
-            if (dropInRef.current) {
-                setData(prev => ({ ...prev, instance: {} }));
-            }
-            // Solo limpiar el innerHTML si el nodo todavía existe y tiene parent
-            if (currentDropInRef && currentDropInRef.parentNode) {
+            // Solo actualizar estado si el componente sigue montado
+            if (isMounted) {
                 try {
-                    currentDropInRef.innerHTML = '';
+                    setData(prev => ({ ...prev, instance: {} }));
                 } catch (e) {
-                    // Ignorar errores si el nodo ya fue removido
+                    // Ignorar errores de actualización de estado
                 }
             }
+            // No limpiar innerHTML aquí, se hace en el cleanup final
         };
 
         const initializeDropin = async () => {
             await cleanup();
+            
+            // Verificar que el componente sigue montado y hay productos
+            if (!isMounted || products.length === 0) return;
             
             // Verificar nuevamente la referencia antes de usar
             const ref = dropInRef.current;
@@ -112,34 +125,50 @@ const Checkout = ({ products, setRun = f => f, run = undefined }) => {
                     }
                 }
             }, (createErr, dropinInstance) => {
+                // Verificar que el componente sigue montado antes de actualizar estado
+                if (!isMounted || products.length === 0) return;
+                
                 if (createErr) {
                     // Si falla con PayPal, intentar sin PayPal (solo tarjetas de crédito)
                     console.warn('PayPal not available, using credit card only:', createErr.message);
                     const ref2 = dropInRef.current;
-                    if (ref2) {
-                        ref2.innerHTML = '';
+                    if (ref2 && isMounted) {
+                        try {
+                            ref2.innerHTML = '';
+                        } catch (e) {
+                            // Ignorar errores al limpiar
+                        }
                     }
                     
-                    dropin.create({
-                        authorization: data.clientToken,
-                        container: ref2,
-                        card: {
-                            cardholderName: {
-                                required: false
+                    if (ref2 && isMounted && products.length > 0) {
+                        dropin.create({
+                            authorization: data.clientToken,
+                            container: ref2,
+                            card: {
+                                cardholderName: {
+                                    required: false
+                                }
                             }
-                        }
-                    }, (createErr2, dropinInstance2) => {
-                        if (createErr2) {
-                            console.error('Error creating dropin:', createErr2);
-                            setData(prev => ({ ...prev, error: 'Error cargando las opciones de pago. Actualiza la página.' }));
-                            return;
-                        }
-                        instanceRef.current = dropinInstance2;
-                        setData(prev => ({ ...prev, instance: dropinInstance2, error: '' }));
-                    });
+                        }, (createErr2, dropinInstance2) => {
+                            if (!isMounted || products.length === 0) return;
+                            if (createErr2) {
+                                console.error('Error creating dropin:', createErr2);
+                                if (isMounted) {
+                                    setData(prev => ({ ...prev, error: 'Error cargando las opciones de pago. Actualiza la página.' }));
+                                }
+                                return;
+                            }
+                            instanceRef.current = dropinInstance2;
+                            if (isMounted) {
+                                setData(prev => ({ ...prev, instance: dropinInstance2, error: '' }));
+                            }
+                        });
+                    }
                 } else {
                     instanceRef.current = dropinInstance;
-                    setData(prev => ({ ...prev, instance: dropinInstance, error: '' }));
+                    if (isMounted) {
+                        setData(prev => ({ ...prev, instance: dropinInstance, error: '' }));
+                    }
                 }
             });
         };
@@ -147,39 +176,19 @@ const Checkout = ({ products, setRun = f => f, run = undefined }) => {
         initializeDropin();
 
         return () => {
+            isMounted = false;
             const currentInstance = instanceRef.current;
             
             if (currentInstance) {
-                // Verificar que el nodo DOM todavía existe antes de hacer teardown
-                const ref = dropInRef.current;
-                if (ref && ref.parentNode) {
-                    currentInstance.teardown().catch((err) => {
-                        // Ignorar errores de teardown si ya fue destruido o el nodo no existe
-                        if (err.code !== 'METHOD_CALLED_AFTER_TEARDOWN' && 
-                            !err.message?.includes('removeChild') &&
-                            !err.message?.includes('null')) {
-                            console.warn('Error during cleanup teardown:', err);
-                        }
-                    });
-                }
+                // Hacer teardown de forma segura, capturando todos los errores
+                currentInstance.teardown().catch((err) => {
+                    // Ignorar TODOS los errores de teardown, especialmente removeChild
+                    // ya que React puede estar removiendo el nodo al mismo tiempo
+                });
                 instanceRef.current = null;
             }
-            // Limpiar también el estado de instance solo si el componente sigue montado
-            setData(prev => {
-                // Verificar que el componente sigue montado antes de actualizar estado
-                if (dropInRef.current) {
-                    return { ...prev, instance: {} };
-                }
-                return prev;
-            });
-            // Solo limpiar el innerHTML si el nodo todavía existe y tiene parent
-            if (currentDropInRef && currentDropInRef.parentNode) {
-                try {
-                    currentDropInRef.innerHTML = '';
-                } catch (e) {
-                    // Ignorar errores si el nodo ya fue removido
-                }
-            }
+            // NO actualizar estado después de desmontar - puede causar errores
+            // NO limpiar innerHTML - React se encarga de remover el nodo
         };
     }, [data.clientToken, products.length]);
 
