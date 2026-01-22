@@ -97,23 +97,34 @@ const AddProduct = () => {
         }
 
         createProduct(user._id, token, submitFormData).then(data => {
-            if (data && data.error) {
-                setValues(prev => ({ ...prev, error: data.error, loading: false }));
-            } else if (data) {
-                setValues({
-                    ...values,
-                    name: '',
-                    description: '',
-                    photo: '',
-                    price: '',
-                    quantity: '',
-                    loading: false,
-                    createdProduct: data.name,
-                    formData: new FormData()
-                });
-            } else {
-                setValues(prev => ({ ...prev, error: 'Respuesta inesperada del servidor', loading: false }));
+            try {
+                if (data && data.error) {
+                    setValues(prev => ({ ...prev, error: data.error, loading: false }));
+                } else if (data) {
+                    // Pequeño delay para asegurar que el estado esté listo
+                    setTimeout(() => {
+                        setValues(prev => ({
+                            ...prev,
+                            name: '',
+                            description: '',
+                            photo: '',
+                            price: '',
+                            quantity: '',
+                            loading: false,
+                            createdProduct: data.name || '',
+                            formData: new FormData()
+                        }));
+                    }, 150);
+                } else {
+                    setValues(prev => ({ ...prev, error: 'Respuesta inesperada del servidor', loading: false }));
+                }
+            } catch (err) {
+                console.error('[AddProduct] Error procesando respuesta:', err);
+                setValues(prev => ({ ...prev, error: 'Error al procesar la respuesta', loading: false }));
             }
+        }).catch(err => {
+            console.error('[AddProduct] Error en createProduct:', err);
+            setValues(prev => ({ ...prev, error: 'Error de conexión. Intenta de nuevo.', loading: false }));
         });
     };
 

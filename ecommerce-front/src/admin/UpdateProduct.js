@@ -116,27 +116,38 @@ const UpdateProduct = ({ match }) => {
         console.log('[UpdateProduct] submit enviando', { name, description, price: priceTrimmed, quantity: quantityNum, hasPhoto: !!values.photo });
 
         updateProduct(match.params.productId, user._id, token, submitFormData).then(data => {
-            if (data && data.error) {
-                console.error('[UpdateProduct] submit error', data.error);
-                setValues({ ...values, error: data.error, loading: false });
-            } else if (data && data._id) {
-                console.log('[UpdateProduct] submit OK, redirigiendo a /admin/products');
-                setValues({
-                    ...values,
-                    name: '',
-                    description: '',
-                    photo: '',
-                    price: '',
-                    quantity: '',
-                    loading: false,
-                    error: false,
-                    redirectToProfile: true,
-                    createdProduct: data.name
-                });
-            } else {
-                console.error('[UpdateProduct] submit respuesta inesperada', data);
-                setValues({ ...values, error: 'Respuesta inesperada del servidor', loading: false });
+            try {
+                if (data && data.error) {
+                    console.error('[UpdateProduct] submit error', data.error);
+                    setValues(prev => ({ ...prev, error: data.error, loading: false }));
+                } else if (data && data._id) {
+                    console.log('[UpdateProduct] submit OK, redirigiendo a /admin/products');
+                    // Pequeño delay para asegurar que el estado esté listo antes de redirigir
+                    setTimeout(() => {
+                        setValues(prev => ({
+                            ...prev,
+                            name: '',
+                            description: '',
+                            photo: '',
+                            price: '',
+                            quantity: '',
+                            loading: false,
+                            error: false,
+                            redirectToProfile: true,
+                            createdProduct: data.name || ''
+                        }));
+                    }, 150);
+                } else {
+                    console.error('[UpdateProduct] submit respuesta inesperada', data);
+                    setValues(prev => ({ ...prev, error: 'Respuesta inesperada del servidor', loading: false }));
+                }
+            } catch (err) {
+                console.error('[UpdateProduct] Error procesando respuesta:', err);
+                setValues(prev => ({ ...prev, error: 'Error al procesar la respuesta', loading: false }));
             }
+        }).catch(err => {
+            console.error('[UpdateProduct] Error en updateProduct:', err);
+            setValues(prev => ({ ...prev, error: 'Error de conexión. Intenta de nuevo.', loading: false }));
         });
     };
 

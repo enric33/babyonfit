@@ -55,18 +55,44 @@ const Signin = () => {
                 setValues({ ...values, error: 'No se pudo guardar la sesión. Prueba en modo normal o libera espacio.', loading: false });
             };
             authenticate(data, () => {
-                const userId = data.user._id;
-                const token = data.token;
-                getUserCart(userId, token).then(cartData => {
-                    if (cartData && !cartData.error && Array.isArray(cartData) && cartData.length > 0) {
-                        try {
-                            localStorage.setItem('cart', JSON.stringify(cartData));
-                        } catch (_) {}
+                try {
+                    const userId = data.user && data.user._id ? data.user._id : null;
+                    const token = data.token || '';
+                    
+                    if (userId && token) {
+                        getUserCart(userId, token).then(cartData => {
+                            try {
+                                if (cartData && !cartData.error && Array.isArray(cartData) && cartData.length > 0) {
+                                    try {
+                                        localStorage.setItem('cart', JSON.stringify(cartData));
+                                    } catch (_) {}
+                                }
+                            } catch (err) {
+                                console.error('Error procesando carrito:', err);
+                            }
+                            // Pequeño delay para asegurar que el estado esté listo antes de redirigir
+                            setTimeout(() => {
+                                setValues(prev => ({ ...prev, redirectToReferrer: true, loading: false }));
+                            }, 100);
+                        }).catch((err) => {
+                            console.error('Error obteniendo carrito:', err);
+                            // Aún así redirigir, el carrito no es crítico
+                            setTimeout(() => {
+                                setValues(prev => ({ ...prev, redirectToReferrer: true, loading: false }));
+                            }, 100);
+                        });
+                    } else {
+                        // Si no hay userId o token, redirigir de todas formas
+                        setTimeout(() => {
+                            setValues(prev => ({ ...prev, redirectToReferrer: true, loading: false }));
+                        }, 100);
                     }
-                    setValues({ ...values, redirectToReferrer: true, loading: false });
-                }).catch(() => {
-                    setValues({ ...values, redirectToReferrer: true, loading: false });
-                });
+                } catch (err) {
+                    console.error('Error en authenticate callback:', err);
+                    setTimeout(() => {
+                        setValues(prev => ({ ...prev, redirectToReferrer: true, loading: false }));
+                    }, 100);
+                }
             }, onStorageError);
         }).catch(() => {
             setValues({ ...values, error: 'Error inesperado. Intenta de nuevo.', loading: false });

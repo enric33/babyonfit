@@ -4,8 +4,20 @@ import { signout, isAuthenticated } from "../auth";
 import { itemTotal } from "./cartHelpers";
 
 const Menu = ({ history }) => {
+    // Validación defensiva: verificar autenticación de forma segura
+    let auth = null;
+    try {
+        auth = isAuthenticated();
+    } catch (err) {
+        console.error('Error verificando autenticación en Menu:', err);
+        auth = null;
+    }
+    
+    const user = auth && auth.user ? auth.user : null;
+    const userRole = user ? user.role : null;
+    
     const activeClass = path =>
-        history.location.pathname === path ? "active-nav" : "";
+        history && history.location && history.location.pathname === path ? "active-nav" : "";
 
     return (
         <nav className="main-nav">
@@ -39,7 +51,7 @@ const Menu = ({ history }) => {
                     </Link>
                 </li>
 
-                {isAuthenticated() && isAuthenticated().user.role === 0 && (
+                {auth && userRole === 0 && (
                     <li className="nav-item">
                         <Link
                             className={`nav-link modern-nav-link ${activeClass("/user/dashboard")}`}
@@ -50,7 +62,7 @@ const Menu = ({ history }) => {
                     </li>
                 )}
 
-                {isAuthenticated() && isAuthenticated().user.role === 1 && (
+                {auth && userRole === 1 && (
                     <li className="nav-item">
                         <Link
                             className={`nav-link modern-nav-link ${activeClass("/admin/dashboard")}`}
@@ -61,7 +73,7 @@ const Menu = ({ history }) => {
                     </li>
                 )}
 
-                {!isAuthenticated() && (
+                {!auth && (
                     <Fragment>
                         <li className="nav-item">
                             <Link
@@ -83,16 +95,25 @@ const Menu = ({ history }) => {
                     </Fragment>
                 )}
 
-                {isAuthenticated() && (
+                {auth && (
                     <li className="nav-item">
                         <span
                             className="nav-link modern-nav-link"
                             style={{ cursor: "pointer" }}
-                            onClick={() =>
-                                signout(() => {
-                                    history.push("/");
-                                })
-                            }
+                            onClick={() => {
+                                try {
+                                    signout(() => {
+                                        if (history && history.push) {
+                                            history.push("/");
+                                        } else {
+                                            window.location.href = "/";
+                                        }
+                                    });
+                                } catch (err) {
+                                    console.error('Error en signout:', err);
+                                    window.location.href = "/";
+                                }
+                            }}
                         >
                             Cerrar sesión
                         </span>
