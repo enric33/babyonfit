@@ -142,46 +142,62 @@ exports.remove = async (req, res) => {
 };
 
 exports.update = async (req, res) => {
+    console.log('[UPDATE] Inicio update producto', req.product._id);
     let form = new formidable.IncomingForm();
     form.keepExtensions = true;
     form.parse(req, async (err, fields, files) => {
         if (err) {
+            console.error('[UPDATE] Formidable parse error:', err);
             return res.status(400).json({
                 error: 'Image could not be uploaded'
             });
         }
 
-        let product = req.product;
-        product = _.extend(product, fields);
+        console.log('[UPDATE] Raw fields recibidos:', JSON.stringify(fields));
+        console.log('[UPDATE] Files recibidos:', Object.keys(files || {}));
 
-        // 1kb = 1000
-        // 1mb = 1000000
+        let product = req.product;
+
+        // Formidable devuelve campos como arrays; normalizar igual que en create
+        let name = fields.name != null ? (Array.isArray(fields.name) ? fields.name[0] : fields.name) : undefined;
+        let description = fields.description != null ? (Array.isArray(fields.description) ? fields.description[0] : fields.description) : undefined;
+        let price = fields.price != null ? (Array.isArray(fields.price) ? fields.price[0] : fields.price) : undefined;
+        let quantity = fields.quantity != null ? (Array.isArray(fields.quantity) ? fields.quantity[0] : fields.quantity) : undefined;
+
+        if (typeof name === 'string') name = name.trim();
+        if (typeof description === 'string') description = description.trim();
+        const priceNum = price !== undefined && price !== '' ? parseFloat(price) : NaN;
+        const quantityNum = quantity !== undefined && quantity !== '' ? parseInt(quantity, 10) : NaN;
+
+        console.log('[UPDATE] Campos normalizados:', { name, description, priceNum, quantityNum });
+
+        if (name !== undefined && name !== '') product.name = name;
+        if (description !== undefined && description !== '') product.description = description;
+        if (!isNaN(priceNum) && priceNum >= 0) product.price = priceNum;
+        if (!isNaN(quantityNum) && quantityNum >= 0) product.quantity = quantityNum;
 
         // Normalizar archivo (formidable puede devolverlo como array)
         const photoFile = Array.isArray(files.photo) ? files.photo[0] : files.photo;
         
         if (photoFile && photoFile.size > 0) {
-            // formidable v3 usa filepath, v2 usaba path
             const photoPath = photoFile.filepath || photoFile.path;
             if (!photoPath) {
-                console.error('Photo file path not found:', photoFile);
+                console.error('[UPDATE] Photo file path not found:', photoFile);
                 return res.status(400).json({
                     error: 'Image file path not found'
                 });
             }
-            
             if (photoFile.size > 1000000) {
                 return res.status(400).json({
                     error: 'Image should be less than 1mb in size'
                 });
             }
-            
             try {
                 product.photo.data = fs.readFileSync(photoPath);
                 product.photo.contentType = photoFile.mimetype || photoFile.type || 'image/jpeg';
-                console.log('Photo updated successfully, size:', product.photo.data.length, 'bytes, contentType:', product.photo.contentType);
+                console.log('[UPDATE] Foto actualizada, size:', product.photo.data.length);
             } catch (fileError) {
-                console.error('Error reading photo file:', fileError);
+                console.error('[UPDATE] Error reading photo:', fileError);
                 return res.status(400).json({
                     error: 'Error reading image file'
                 });
@@ -190,10 +206,13 @@ exports.update = async (req, res) => {
 
         try {
             const result = await product.save();
+            console.log('[UPDATE] OK guardado:', result._id, result.name, result.price);
             res.json(result);
         } catch (saveErr) {
+            const msg = errorHandler(saveErr);
+            console.error('[UPDATE] Error en save:', saveErr.message || saveErr, '→', msg);
             return res.status(400).json({
-                error: errorHandler(saveErr)
+                error: msg || 'Error al guardar el producto'
             });
         }
     });
@@ -210,16 +229,21 @@ exports.list = async (req, res) => {
     try {
         let order = req.query.order ? req.query.order : 'asc';
         let sortBy = req.query.sortBy ? req.query.sortBy : '_id';
-        let limit = req.query.limit ? parseInt(req.query.limit) : 6;
+        let limit = parseInt(req.query.limit, 10);
+        if (isNaN(limit) || limit < 1) limit = 6;
+
+        res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
 
         const products = await Product.find()
             .select('-photo')
             .sort([[sortBy, order]])
             .limit(limit)
             .exec();
-        
+
+        console.log('[LIST] Enviando', products.length, 'productos (limit=', limit, ')');
         res.json(products);
     } catch (err) {
+        console.error('[LIST] Error:', err);
         return res.status(400).json({
             error: 'Products not found'
         });

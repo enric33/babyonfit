@@ -10,11 +10,14 @@ const ManageProducts = () => {
     const { user, token } = isAuthenticated();
 
     const loadProducts = () => {
+        console.log('[ManageProducts] loadProducts llamando API...');
         getProducts().then(data => {
             if (data.error) {
-                console.log(data.error);
+                console.error('[ManageProducts] loadProducts error', data.error);
             } else {
-                setProducts(data);
+                const list = Array.isArray(data) ? data : [];
+                console.log('[ManageProducts] loadProducts OK,', list.length, 'productos');
+                setProducts(list);
             }
         });
     };
@@ -39,6 +42,9 @@ const ManageProducts = () => {
             description="Gestiona todos los productos de la tienda"
             className="container-fluid"
         >
+            <div className="mb-3" style={{ marginLeft: '-15px', marginRight: '-15px', paddingLeft: '15px' }}>
+                <Link to="/admin/dashboard" className="btn btn-outline-secondary">← Volver</Link>
+            </div>
             <div className="row">
                 <div className="col-12">
                     <div className="card mb-4">

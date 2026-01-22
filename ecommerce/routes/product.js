@@ -32,13 +32,10 @@ router.delete(
     isAdmin,
     remove
 );
-router.put(
-    "/product/:productId/:userId",
-    requireSignin,
-    isAuth,
-    isAdmin,
-    update
-);
+router.put("/product/:productId/:userId", requireSignin, isAuth, isAdmin, (req, res, next) => {
+    if (req._body) delete req._body;
+    next();
+}, update);
 
 router.get("/products", list);
 router.get("/products/search", listSearch);

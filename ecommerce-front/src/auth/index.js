@@ -28,14 +28,18 @@ export const signin = user => {
         body: JSON.stringify(user)
     })
         .then(response => {
-            return response.json().catch(() => {
-                // Si el JSON es inválido, devolver un objeto de error
-                return { error: 'Error en la respuesta del servidor' };
-            });
-        })
-        .then(data => {
-            // Si la respuesta tiene un error (status no 200), asegurarse de devolverlo
-            return data;
+            // Verificar si la respuesta es exitosa antes de parsear JSON
+            if (!response.ok) {
+                return response.text().then(text => {
+                    try {
+                        const json = JSON.parse(text);
+                        return { error: json.error || 'Error al iniciar sesión' };
+                    } catch (e) {
+                        return { error: `Error al iniciar sesión (${response.status})` };
+                    }
+                });
+            }
+            return response.json();
         })
         .catch(err => {
             console.error('Signin fetch error:', err);
@@ -70,9 +74,39 @@ export const isAuthenticated = () => {
     if (typeof window == 'undefined') {
         return false;
     }
-    if (localStorage.getItem('jwt')) {
-        return JSON.parse(localStorage.getItem('jwt'));
+    const jwt = localStorage.getItem('jwt');
+    if (jwt) {
+        try {
+            const parsed = JSON.parse(jwt);
+            // Validar que tenga la estructura esperada
+            if (parsed && parsed.token && parsed.user && parsed.user._id) {
+                return parsed;
+            } else {
+                // Si el formato es inválido, limpiar el localStorage
+                console.warn('Token con formato inválido, limpiando...');
+                localStorage.removeItem('jwt');
+                return false;
+            }
+        } catch (e) {
+            // Si no se puede parsear, limpiar el localStorage
+            console.warn('Error al parsear token, limpiando...', e);
+            localStorage.removeItem('jwt');
+            return false;
+        }
     } else {
         return false;
+    }
+};
+
+// Función helper para manejar errores 401 (token expirado o inválido)
+export const handleUnauthorized = () => {
+    if (typeof window !== 'undefined') {
+        // Limpiar el token y el carrito
+        localStorage.removeItem('jwt');
+        localStorage.removeItem('cart');
+        // Redirigir al login si no estamos ya ahí
+        if (window.location.pathname !== '/signin') {
+            window.location.href = '/signin';
+        }
     }
 };

@@ -27,16 +27,17 @@ const UpdateProduct = ({ match }) => {
         loading,
         error,
         createdProduct,
-        redirectToProfile,
-        formData
+        redirectToProfile
     } = values;
 
     const init = productId => {
+        console.log('[UpdateProduct] init cargando producto', productId);
         getProduct(productId).then(data => {
             if (data.error) {
+                console.error('[UpdateProduct] init error', data.error);
                 setValues({ ...values, error: data.error });
             } else {
-                // populate the state
+                console.log('[UpdateProduct] init OK', data.name, data.price);
                 setValues({
                     ...values,
                     name: data.name,
@@ -55,23 +56,43 @@ const UpdateProduct = ({ match }) => {
 
     const handleChange = name => event => {
         const value = name === 'photo' ? event.target.files[0] : event.target.value;
-        if (name !== 'photo') {
-            formData.set(name, value);
-        }
         setValues({ ...values, [name]: value });
     };
 
     const clickSubmit = event => {
         event.preventDefault();
+        const priceNum = parseFloat(price);
+        const quantityNum = parseInt(quantity, 10);
+        if (!name || !description || !name.trim() || !description.trim()) {
+            setValues({ ...values, error: 'Nombre y descripción son obligatorios' });
+            return;
+        }
+        if (isNaN(priceNum) || priceNum < 0) {
+            setValues({ ...values, error: 'Precio debe ser un número ≥ 0' });
+            return;
+        }
+        if (isNaN(quantityNum) || quantityNum < 0) {
+            setValues({ ...values, error: 'Cantidad debe ser un número ≥ 0' });
+            return;
+        }
         setValues({ ...values, error: '', loading: true });
 
-        // Asegurar que shipping siempre sea false (cursos no requieren envío)
-        formData.set('shipping', '0');
+        const submitFormData = new FormData();
+        submitFormData.set('name', name.trim());
+        submitFormData.set('description', description.trim());
+        submitFormData.set('price', String(priceNum));
+        submitFormData.set('quantity', String(quantityNum));
+        submitFormData.set('shipping', '0');
+        if (values.photo) submitFormData.set('photo', values.photo);
 
-        updateProduct(match.params.productId, user._id, token, formData).then(data => {
-            if (data.error) {
-                setValues({ ...values, error: data.error });
-            } else {
+        console.log('[UpdateProduct] submit enviando', { name, description, price: priceNum, quantity: quantityNum, hasPhoto: !!values.photo });
+
+        updateProduct(match.params.productId, user._id, token, submitFormData).then(data => {
+            if (data && data.error) {
+                console.error('[UpdateProduct] submit error', data.error);
+                setValues({ ...values, error: data.error, loading: false });
+            } else if (data && data._id) {
+                console.log('[UpdateProduct] submit OK, redirigiendo a /admin/products');
                 setValues({
                     ...values,
                     name: '',
@@ -84,6 +105,9 @@ const UpdateProduct = ({ match }) => {
                     redirectToProfile: true,
                     createdProduct: data.name
                 });
+            } else {
+                console.error('[UpdateProduct] submit respuesta inesperada', data);
+                setValues({ ...values, error: 'Respuesta inesperada del servidor', loading: false });
             }
         });
     };
@@ -141,10 +165,8 @@ const UpdateProduct = ({ match }) => {
         );
 
     const redirectUser = () => {
-        if (redirectToProfile) {
-            if (!error) {
-                return <Redirect to="/" />;
-            }
+        if (redirectToProfile && !error) {
+            return <Redirect to="/admin/products" />;
         }
     };
 

@@ -114,6 +114,9 @@ const Orders = () => {
             }, puedes gestionar todos los pedidos aquí`}
             className="container-fluid"
         >
+            <div className="mb-3" style={{ marginLeft: '-15px', marginRight: '-15px', paddingLeft: '15px' }}>
+                <Link to="/admin/dashboard" className="btn btn-outline-secondary">← Volver</Link>
+            </div>
             <div className="row">
                 <div className="col-md-8 offset-md-2">
                     {showOrdersLength()}

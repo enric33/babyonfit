@@ -22,7 +22,8 @@ const uniqueMessage = error => {
 };
 
 /**
- * Get the erroror message from error object
+ * Get the error message from error object
+ * Nota: Mongoose usa "errors", no "errorors"
  */
 exports.errorHandler = error => {
     let message = "";
@@ -36,13 +37,15 @@ exports.errorHandler = error => {
             default:
                 message = "Something went wrong";
         }
-    } else {
-        for (let errorName in error.errorors) {
-            if (error.errorors[errorName].message)
-                message = error.errorors[errorName].message;
+    } else if (error.errors) {
+        const msgs = [];
+        for (const key of Object.keys(error.errors)) {
+            const e = error.errors[key];
+            if (e && e.message) msgs.push(`${key}: ${e.message}`);
         }
+        message = msgs.length ? msgs.join("; ") : (error.message || "Validation error");
     }
 
-    return message;
+    return message || error.message || "Unknown error";
 };
 

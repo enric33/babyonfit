@@ -1,5 +1,6 @@
 import { API } from "../config";
 import queryString from "query-string";
+import { handleUnauthorized } from "../auth";
 
 export const getProducts = sortBy => {
     return fetch(`${API}/products?sortBy=${sortBy}&order=desc&limit=6`, {
@@ -65,6 +66,28 @@ export const getBraintreeClientToken = (userId, token) => {
         }
     })
         .then(response => {
+            // Verificar si la respuesta es exitosa antes de parsear JSON
+            if (!response.ok) {
+                // Si la respuesta no es exitosa, intentar parsear JSON si es posible
+                // Si no, devolver un error genérico
+                return response.text().then(text => {
+                    try {
+                        const json = JSON.parse(text);
+                        if (response.status === 401) {
+                            handleUnauthorized();
+                            return { error: json.error || json.message || 'No autorizado. Por favor, inicia sesión nuevamente.' };
+                        }
+                        return { error: json.message || json.error || 'Error getting payment token' };
+                    } catch (e) {
+                        // Si no es JSON, probablemente es HTML (página de error)
+                        if (response.status === 401) {
+                            handleUnauthorized();
+                            return { error: 'No autorizado. Por favor, inicia sesión nuevamente.' };
+                        }
+                        return { error: `Error getting payment token (${response.status})` };
+                    }
+                });
+            }
             return response.json();
         })
         .catch(err => {
@@ -84,6 +107,25 @@ export const processPayment = (userId, token, paymentData) => {
         body: JSON.stringify(paymentData)
     })
         .then(response => {
+            // Verificar si la respuesta es exitosa antes de parsear JSON
+            if (!response.ok) {
+                return response.text().then(text => {
+                    try {
+                        const json = JSON.parse(text);
+                        if (response.status === 401) {
+                            handleUnauthorized();
+                            return { error: json.error || json.message || 'No autorizado. Por favor, inicia sesión nuevamente.' };
+                        }
+                        return { error: json.message || json.error || 'Error processing payment' };
+                    } catch (e) {
+                        if (response.status === 401) {
+                            handleUnauthorized();
+                            return { error: 'No autorizado. Por favor, inicia sesión nuevamente.' };
+                        }
+                        return { error: `Error processing payment (${response.status})` };
+                    }
+                });
+            }
             return response.json();
         })
         .catch(err => {
@@ -103,6 +145,25 @@ export const createOrder = (userId, token, createOrderData) => {
         body: JSON.stringify({ order: createOrderData })
     })
         .then(response => {
+            // Verificar si la respuesta es exitosa antes de parsear JSON
+            if (!response.ok) {
+                return response.text().then(text => {
+                    try {
+                        const json = JSON.parse(text);
+                        if (response.status === 401) {
+                            handleUnauthorized();
+                            return { error: json.error || json.message || 'No autorizado. Por favor, inicia sesión nuevamente.' };
+                        }
+                        return { error: json.message || json.error || 'Error creating order' };
+                    } catch (e) {
+                        if (response.status === 401) {
+                            handleUnauthorized();
+                            return { error: 'No autorizado. Por favor, inicia sesión nuevamente.' };
+                        }
+                        return { error: `Error creating order (${response.status})` };
+                    }
+                });
+            }
             return response.json();
         })
         .catch(err => {
@@ -121,6 +182,25 @@ export const getUserCart = (userId, token) => {
         }
     })
         .then(response => {
+            // Verificar si la respuesta es exitosa antes de parsear JSON
+            if (!response.ok) {
+                return response.text().then(text => {
+                    try {
+                        const json = JSON.parse(text);
+                        if (response.status === 401) {
+                            handleUnauthorized();
+                            return { error: json.error || json.message || 'No autorizado. Por favor, inicia sesión nuevamente.' };
+                        }
+                        return { error: json.message || json.error || 'Error getting user cart' };
+                    } catch (e) {
+                        if (response.status === 401) {
+                            handleUnauthorized();
+                            return { error: 'No autorizado. Por favor, inicia sesión nuevamente.' };
+                        }
+                        return { error: `Error getting user cart (${response.status})` };
+                    }
+                });
+            }
             return response.json();
         })
         .catch(err => {
@@ -140,6 +220,25 @@ export const saveUserCart = (userId, token, cart) => {
         body: JSON.stringify({ cart })
     })
         .then(response => {
+            // Verificar si la respuesta es exitosa antes de parsear JSON
+            if (!response.ok) {
+                return response.text().then(text => {
+                    try {
+                        const json = JSON.parse(text);
+                        if (response.status === 401) {
+                            handleUnauthorized();
+                            return { error: json.error || json.message || 'No autorizado. Por favor, inicia sesión nuevamente.' };
+                        }
+                        return { error: json.message || json.error || 'Error saving user cart' };
+                    } catch (e) {
+                        if (response.status === 401) {
+                            handleUnauthorized();
+                            return { error: 'No autorizado. Por favor, inicia sesión nuevamente.' };
+                        }
+                        return { error: `Error saving user cart (${response.status})` };
+                    }
+                });
+            }
             return response.json();
         })
         .catch(err => {
