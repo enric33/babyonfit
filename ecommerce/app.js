@@ -40,7 +40,12 @@ app.use((req, res, next) => {
 });
 
 app.use(cookieParser());
-app.use(cors());
+
+// Configurar CORS para permitir conexiones desde cualquier origen
+app.use(cors({
+    origin: true, // Permitir cualquier origen
+    credentials: true // Permitir cookies
+}));
 
 // routes middleware
 app.use('/api', authRoutes);
@@ -51,6 +56,8 @@ app.use('/api', orderRoutes);
 
 const port = process.env.PORT || 8000;
 
-app.listen(port, () => {
+// Escuchar en 0.0.0.0 para permitir conexiones desde otros dispositivos en la red
+app.listen(port, '0.0.0.0', () => {
     console.log(`Server is running on port ${port}`);
+    console.log(`Accessible from network at http://[your-ip]:${port}`);
 });

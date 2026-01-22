@@ -62,20 +62,33 @@ const Checkout = ({ products, setRun = f => f, run = undefined }) => {
 
         const cleanup = async () => {
             if (instanceRef.current) {
-                try {
-                    await instanceRef.current.teardown();
-                } catch (err) {
-                    // Ignorar errores de teardown si ya fue destruido
-                    if (err.code !== 'METHOD_CALLED_AFTER_TEARDOWN') {
-                        console.warn('Error during teardown:', err);
+                // Verificar que el nodo DOM todavía existe antes de hacer teardown
+                const ref = dropInRef.current;
+                if (ref && ref.parentNode) {
+                    try {
+                        await instanceRef.current.teardown();
+                    } catch (err) {
+                        // Ignorar errores de teardown si ya fue destruido o el nodo no existe
+                        if (err.code !== 'METHOD_CALLED_AFTER_TEARDOWN' && 
+                            !err.message?.includes('removeChild') &&
+                            !err.message?.includes('null')) {
+                            console.warn('Error during teardown:', err);
+                        }
                     }
                 }
                 instanceRef.current = null;
             }
-            // Limpiar también el estado de instance
-            setData(prev => ({ ...prev, instance: {} }));
-            if (currentDropInRef) {
-                currentDropInRef.innerHTML = '';
+            // Limpiar también el estado de instance solo si el componente sigue montado
+            if (dropInRef.current) {
+                setData(prev => ({ ...prev, instance: {} }));
+            }
+            // Solo limpiar el innerHTML si el nodo todavía existe y tiene parent
+            if (currentDropInRef && currentDropInRef.parentNode) {
+                try {
+                    currentDropInRef.innerHTML = '';
+                } catch (e) {
+                    // Ignorar errores si el nodo ya fue removido
+                }
             }
         };
 
@@ -137,18 +150,35 @@ const Checkout = ({ products, setRun = f => f, run = undefined }) => {
             const currentInstance = instanceRef.current;
             
             if (currentInstance) {
-                currentInstance.teardown().catch((err) => {
-                    // Ignorar errores de teardown si ya fue destruido
-                    if (err.code !== 'METHOD_CALLED_AFTER_TEARDOWN') {
-                        console.warn('Error during cleanup teardown:', err);
-                    }
-                });
+                // Verificar que el nodo DOM todavía existe antes de hacer teardown
+                const ref = dropInRef.current;
+                if (ref && ref.parentNode) {
+                    currentInstance.teardown().catch((err) => {
+                        // Ignorar errores de teardown si ya fue destruido o el nodo no existe
+                        if (err.code !== 'METHOD_CALLED_AFTER_TEARDOWN' && 
+                            !err.message?.includes('removeChild') &&
+                            !err.message?.includes('null')) {
+                            console.warn('Error during cleanup teardown:', err);
+                        }
+                    });
+                }
                 instanceRef.current = null;
             }
-            // Limpiar también el estado de instance
-            setData(prev => ({ ...prev, instance: {} }));
-            if (currentDropInRef) {
-                currentDropInRef.innerHTML = '';
+            // Limpiar también el estado de instance solo si el componente sigue montado
+            setData(prev => {
+                // Verificar que el componente sigue montado antes de actualizar estado
+                if (dropInRef.current) {
+                    return { ...prev, instance: {} };
+                }
+                return prev;
+            });
+            // Solo limpiar el innerHTML si el nodo todavía existe y tiene parent
+            if (currentDropInRef && currentDropInRef.parentNode) {
+                try {
+                    currentDropInRef.innerHTML = '';
+                } catch (e) {
+                    // Ignorar errores si el nodo ya fue removido
+                }
             }
         };
     }, [data.clientToken, products.length]);
