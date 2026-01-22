@@ -101,12 +101,8 @@ const AddProduct = ({ history }) => {
                 setValues(prev => ({ ...prev, error: data.error, loading: false }));
             } else if (data) {
                 console.log('[AddProduct] submit OK, redirigiendo a /admin/products');
-                // No actualizar estado, solo hacer redirect después de que React termine de renderizar
-                requestAnimationFrame(() => {
-                    setTimeout(() => {
-                        history.push('/admin/products');
-                    }, 0);
-                });
+                // Redirect directo sin trucos - más eficiente
+                history.push('/admin/products');
             } else {
                 setValues(prev => ({ ...prev, error: 'Respuesta inesperada del servidor', loading: false }));
             }
@@ -218,7 +214,7 @@ const AddProduct = ({ history }) => {
     return (
         <Layout title="Agregar un nuevo producto" description={`Hola ${user.name}, ¿listo para agregar un nuevo producto?`} className="container-fluid add-product-page">
             <div className="mb-3" style={{ marginLeft: '-15px', marginRight: '-15px', paddingLeft: '15px' }}>
-                <Link to="/admin/dashboard" className="btn btn-outline-primary">← Volver</Link>
+                <Link to="/admin/dashboard" className="btn btn-primary">← Volver</Link>
             </div>
             <div className="row add-product-row">
                 <div className="col-12 col-lg-10 col-xl-8 mx-auto add-product-col">

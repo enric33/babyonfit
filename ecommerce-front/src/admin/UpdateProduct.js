@@ -119,12 +119,8 @@ const UpdateProduct = ({ match, history }) => {
                 setValues({ ...values, error: data.error, loading: false });
             } else if (data && data._id) {
                 console.log('[UpdateProduct] submit OK, redirigiendo a /admin/products');
-                // No actualizar estado, solo hacer redirect después de que React termine de renderizar
-                requestAnimationFrame(() => {
-                    setTimeout(() => {
-                        history.push('/admin/products');
-                    }, 0);
-                });
+                // Redirect directo sin trucos - más eficiente
+                history.push('/admin/products');
             } else {
                 console.error('[UpdateProduct] submit respuesta inesperada', data);
                 setValues({ ...values, error: 'Respuesta inesperada del servidor', loading: false });
@@ -203,7 +199,7 @@ const UpdateProduct = ({ match, history }) => {
     return (
         <Layout title="Actualizar producto" description={`Hola ${user.name}, edita los detalles del producto.`} className="container-fluid">
             <div className="mb-3" style={{ marginLeft: '-15px', marginRight: '-15px', paddingLeft: '15px' }}>
-                <Link to="/admin/products" className="btn btn-outline-primary">← Volver</Link>
+                <Link to="/admin/products" className="btn btn-primary">← Volver</Link>
             </div>
             <div className="row">
                 <div className="col-md-8 offset-md-2">

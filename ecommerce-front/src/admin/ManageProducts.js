@@ -61,7 +61,7 @@ const ManageProducts = () => {
             className="container-fluid"
         >
             <div className="mb-3" style={{ marginLeft: '-15px', marginRight: '-15px', paddingLeft: '15px' }}>
-                <Link to="/admin/dashboard" className="btn btn-outline-primary">← Volver</Link>
+                <Link to="/admin/dashboard" className="btn btn-primary">← Volver</Link>
             </div>
             <div className="row">
                 <div className="col-12">

@@ -63,37 +63,29 @@ const Signin = ({ history }) => {
                             localStorage.setItem('cart', JSON.stringify(cartData));
                         } catch (_) {}
                     }
-                    // No actualizar estado, solo hacer redirect después de que React termine de renderizar
-                    requestAnimationFrame(() => {
-                        setTimeout(() => {
-                            const auth = isAuthenticated();
-                            if (auth && auth.user) {
-                                if (auth.user.role === 1) {
-                                    history.push('/admin/dashboard');
-                                } else {
-                                    history.push('/user/dashboard');
-                                }
-                            } else {
-                                history.push('/');
-                            }
-                        }, 0);
-                    });
+                    // Redirect directo sin trucos - más eficiente
+                    const auth = isAuthenticated();
+                    if (auth && auth.user) {
+                        if (auth.user.role === 1) {
+                            history.push('/admin/dashboard');
+                        } else {
+                            history.push('/user/dashboard');
+                        }
+                    } else {
+                        history.push('/');
+                    }
                 }).catch(() => {
-                    // No actualizar estado, solo hacer redirect después de que React termine de renderizar
-                    requestAnimationFrame(() => {
-                        setTimeout(() => {
-                            const auth = isAuthenticated();
-                            if (auth && auth.user) {
-                                if (auth.user.role === 1) {
-                                    history.push('/admin/dashboard');
-                                } else {
-                                    history.push('/user/dashboard');
-                                }
-                            } else {
-                                history.push('/');
-                            }
-                        }, 0);
-                    });
+                    // Redirect directo sin trucos - más eficiente
+                    const auth = isAuthenticated();
+                    if (auth && auth.user) {
+                        if (auth.user.role === 1) {
+                            history.push('/admin/dashboard');
+                        } else {
+                            history.push('/user/dashboard');
+                        }
+                    } else {
+                        history.push('/');
+                    }
                 });
             }, onStorageError);
         }).catch(() => {

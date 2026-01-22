@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '../core/Layout';
 import { isAuthenticated } from '../auth';
-import { Redirect } from 'react-router-dom';
+import { Redirect, Link } from 'react-router-dom';
 import { read, update, updateUser } from './apiUser';
 
 const Profile = ({ match }) => {
@@ -135,6 +135,9 @@ const Profile = ({ match }) => {
             description="Actualiza tu información personal" 
             className="container-fluid"
         >
+            <div className="mb-3" style={{ marginLeft: '-15px', marginRight: '-15px', paddingLeft: '15px' }}>
+                <Link to="/user/dashboard" className="btn btn-primary">← Volver</Link>
+            </div>
             <div className="signin-page-wrapper">
                 {showSuccess()}
                 {showError()}
