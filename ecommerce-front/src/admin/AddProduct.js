@@ -42,7 +42,13 @@ const AddProduct = () => {
     }, []);
 
     const handleChange = name => event => {
-        const value = name === 'photo' ? event.target.files[0] : event.target.value;
+        let value = name === 'photo' ? event.target.files[0] : event.target.value;
+        
+        // Para cantidad, solo permitir números enteros
+        if (name === 'quantity') {
+            // Eliminar cualquier carácter que no sea dígito
+            value = value.replace(/[^0-9]/g, '');
+        }
         
         // Asegurarse de que formData existe
         setValues(prev => {
@@ -58,16 +64,33 @@ const AddProduct = () => {
 
         // Verificar que todos los campos estén presentes antes de enviar
         if (!name || !description || !price || !quantity) {
-            setValues(prev => ({ ...prev, error: 'All fields are required', loading: false }));
+            setValues(prev => ({ ...prev, error: 'Todos los campos son obligatorios', loading: false }));
+            return;
+        }
+
+        // Validar precio
+        const priceTrimmed = price.trim();
+        const priceNum = parseFloat(priceTrimmed);
+        if (isNaN(priceNum) || priceNum < 0) {
+            setValues(prev => ({ ...prev, error: 'Precio debe ser un número ≥ 0', loading: false }));
+            return;
+        }
+
+        // Validar cantidad: debe ser un número entero
+        const quantityTrimmed = quantity.trim();
+        const quantityNum = parseInt(quantityTrimmed, 10);
+        if (isNaN(quantityNum) || quantityNum < 0 || !Number.isInteger(quantityNum)) {
+            setValues(prev => ({ ...prev, error: 'Cantidad debe ser un número entero ≥ 0', loading: false }));
             return;
         }
 
         // Reconstruir FormData con todos los campos actuales
         const submitFormData = formData || new FormData();
-        submitFormData.set('name', name);
-        submitFormData.set('description', description);
-        submitFormData.set('price', price);
-        submitFormData.set('quantity', quantity);
+        submitFormData.set('name', name.trim());
+        submitFormData.set('description', description.trim());
+        // Enviar precio como string para preservar decimales exactos
+        submitFormData.set('price', priceTrimmed);
+        submitFormData.set('quantity', String(quantityNum));
         submitFormData.set('shipping', '0'); // Los cursos no requieren envío
         if (values.photo) {
             submitFormData.set('photo', values.photo);
@@ -161,6 +184,7 @@ const AddProduct = () => {
                         className="form-control add-product-input" 
                         value={quantity}
                         placeholder="0"
+                        step="1"
                         min="0"
                     />
                 </div>

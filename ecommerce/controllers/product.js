@@ -68,15 +68,35 @@ exports.create = (req, res) => {
             });
         }
 
+        // Validar y convertir precio: preservar decimales exactos
+        const priceStr = String(price).trim();
+        const priceNum = parseFloat(priceStr);
+        if (isNaN(priceNum) || priceNum < 0) {
+            return res.status(400).json({
+                error: 'El precio debe ser un número válido ≥ 0'
+            });
+        }
+
+        // Validar cantidad: debe ser un número entero
+        const quantityStr = String(quantity).trim();
+        const quantityNum = parseInt(quantityStr, 10);
+        if (isNaN(quantityNum) || quantityNum < 0 || !Number.isInteger(quantityNum)) {
+            return res.status(400).json({
+                error: 'La cantidad debe ser un número entero ≥ 0'
+            });
+        }
+
         // Crear objeto normalizado con los campos
         // Los cursos no requieren envío, siempre será false
         const productData = {
-            name,
-            description,
-            price,
-            quantity,
+            name: String(name).trim(),
+            description: String(description).trim(),
+            price: priceNum, // Usar el número parseado para preservar precisión
+            quantity: quantityNum,
             shipping: false // Los cursos son digitales, no requieren envío
         };
+        
+        console.log('Product data to save:', { name: productData.name, price: productData.price, quantity: productData.quantity });
 
         let product = new Product(productData);
 
@@ -142,41 +162,15 @@ exports.remove = async (req, res) => {
 };
 
 exports.update = async (req, res) => {
-    try {
-        console.log('[UPDATE] Inicio update producto', req.product._id);
-        console.log('[UPDATE] Content-Type:', req.headers['content-type']);
-        console.log('[UPDATE] Method:', req.method);
-        console.log('[UPDATE] req.readable:', req.readable);
-        console.log('[UPDATE] req._readableState:', req._readableState ? 'exists' : 'null');
-        
-        // Timeout para formidable - si no recibe datos en 10 segundos, error
-        let parseTimeout = setTimeout(() => {
-            console.error('[UPDATE] TIMEOUT: formidable no recibió datos en 10 segundos');
-            if (!res.headersSent) {
-                return res.status(400).json({
-                    error: 'Timeout: el servidor no recibió los datos del formulario'
-                });
-            }
-        }, 10000);
-        
-        let form = new formidable.IncomingForm({
-            keepExtensions: true,
-            maxFileSize: 10 * 1024 * 1024,
-            multiples: false
-        });
-        
-        form.parse(req, async (err, fields, files) => {
-            clearTimeout(parseTimeout);
-        clearTimeout(parseTimeout);
-        
+    console.log('[UPDATE] Inicio update producto', req.product._id);
+    let form = new formidable.IncomingForm();
+    form.keepExtensions = true;
+    form.parse(req, async (err, fields, files) => {
         if (err) {
             console.error('[UPDATE] Formidable parse error:', err);
-            if (!res.headersSent) {
-                return res.status(400).json({
-                    error: 'Error al procesar los datos: ' + (err.message || 'Image could not be uploaded')
-                });
-            }
-            return;
+            return res.status(400).json({
+                error: 'Image could not be uploaded'
+            });
         }
 
         console.log('[UPDATE] Raw fields recibidos:', JSON.stringify(fields));
@@ -192,15 +186,44 @@ exports.update = async (req, res) => {
 
         if (typeof name === 'string') name = name.trim();
         if (typeof description === 'string') description = description.trim();
-        const priceNum = price !== undefined && price !== '' ? parseFloat(price) : NaN;
-        const quantityNum = quantity !== undefined && quantity !== '' ? parseInt(quantity, 10) : NaN;
+        
+        // Para precio: preservar decimales exactos usando parseFloat del string original
+        let priceNum = NaN;
+        if (price !== undefined && price !== '') {
+            const priceStr = String(price).trim();
+            if (priceStr) {
+                priceNum = parseFloat(priceStr);
+                // Verificar que sea un número válido y no negativo
+                if (isNaN(priceNum) || priceNum < 0) {
+                    priceNum = NaN;
+                }
+            }
+        }
+        
+        // Para cantidad: debe ser un número entero
+        let quantityNum = NaN;
+        if (quantity !== undefined && quantity !== '') {
+            const quantityStr = String(quantity).trim();
+            if (quantityStr) {
+                const parsed = parseInt(quantityStr, 10);
+                // Verificar que sea un entero válido y no negativo
+                if (!isNaN(parsed) && parsed >= 0 && Number.isInteger(parsed)) {
+                    quantityNum = parsed;
+                }
+            }
+        }
 
-        console.log('[UPDATE] Campos normalizados:', { name, description, priceNum, quantityNum });
+        console.log('[UPDATE] Campos normalizados:', { name, description, price: priceNum, quantity: quantityNum, priceOriginal: price });
 
         if (name !== undefined && name !== '') product.name = name;
         if (description !== undefined && description !== '') product.description = description;
-        if (!isNaN(priceNum) && priceNum >= 0) product.price = priceNum;
-        if (!isNaN(quantityNum) && quantityNum >= 0) product.quantity = quantityNum;
+        if (!isNaN(priceNum) && priceNum >= 0) {
+            product.price = priceNum;
+            console.log('[UPDATE] Precio asignado:', product.price, 'tipo:', typeof product.price);
+        }
+        if (!isNaN(quantityNum) && quantityNum >= 0) {
+            product.quantity = quantityNum;
+        }
 
         // Normalizar archivo (formidable puede devolverlo como array)
         const photoFile = Array.isArray(files.photo) ? files.photo[0] : files.photo;
@@ -230,47 +253,18 @@ exports.update = async (req, res) => {
             }
         }
 
-        // Verificar que se recibieron campos
-        if (!fields || Object.keys(fields).length === 0) {
-            console.error('[UPDATE] No se recibieron campos del formulario');
-            if (!res.headersSent) {
-                return res.status(400).json({
-                    error: 'No se recibieron datos del formulario. Verifica que el formulario se envíe correctamente.'
-                });
-            }
-            return;
-        }
-
         try {
             const result = await product.save();
             console.log('[UPDATE] OK guardado:', result._id, result.name, result.price);
-            if (!res.headersSent) {
-                return res.json(result);
-            }
+            res.json(result);
         } catch (saveErr) {
             const msg = errorHandler(saveErr);
-            const finalMsg = (msg && msg.trim()) ? msg : (saveErr.message || 'Error al guardar el producto');
-            console.error('[UPDATE] Error en save:', {
-                message: saveErr.message,
-                name: saveErr.name,
-                code: saveErr.code,
-                handlerMsg: msg,
-                finalMsg
-            });
-            if (!res.headersSent) {
-                return res.status(400).json({
-                    error: finalMsg
-                });
-            }
-        });
-    } catch (outerErr) {
-        console.error('[UPDATE] Error externo no capturado:', outerErr);
-        if (!res.headersSent) {
-            return res.status(500).json({
-                error: 'Error interno del servidor: ' + (outerErr.message || 'Error desconocido')
+            console.error('[UPDATE] Error en save:', saveErr.message || saveErr, '→', msg);
+            return res.status(400).json({
+                error: msg || 'Error al guardar el producto'
             });
         }
-    }
+    });
 };
 
 /**

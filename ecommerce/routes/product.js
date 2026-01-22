@@ -33,19 +33,7 @@ router.delete(
     remove
 );
 router.put("/product/:productId/:userId", requireSignin, isAuth, isAdmin, (req, res, next) => {
-    console.log('[route] PUT update - Content-Type:', req.headers['content-type']);
-    console.log('[route] PUT update - req._body:', req._body);
-    console.log('[route] PUT update - req.readable:', req.readable);
-    
-    // Asegurar que formidable tenga acceso al stream sin procesar
-    if (req._body) {
-        delete req._body;
-        console.log('[route] PUT update - req._body eliminado');
-    }
-    if (req.body && Object.keys(req.body).length > 0) {
-        console.log('[route] PUT update - req.body existe, limpiando:', Object.keys(req.body));
-        req.body = {};
-    }
+    if (req._body) delete req._body;
     next();
 }, update);
 
