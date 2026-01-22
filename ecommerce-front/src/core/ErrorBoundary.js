@@ -1,31 +1,15 @@
 import React from 'react';
 
 export class ErrorBoundary extends React.Component {
-    state = { 
-        hasError: false,
-        error: null,
-        errorInfo: null
-    };
+    state = { hasError: false };
 
-    static getDerivedStateFromError(error) {
-        return { hasError: true, error };
+    static getDerivedStateFromError() {
+        return { hasError: true };
     }
 
-    componentDidCatch(error, errorInfo) {
-        console.error('ErrorBoundary capturó un error:', error);
-        console.error('Error info:', errorInfo);
-        this.setState({
-            error,
-            errorInfo
-        });
-        
-        // Intentar resetear el error después de 3 segundos (solo en desarrollo o para recuperación automática)
-        // En producción, es mejor que el usuario recargue manualmente
+    componentDidCatch(error, info) {
+        console.error('ErrorBoundary:', error, info);
     }
-
-    handleReset = () => {
-        this.setState({ hasError: false, error: null, errorInfo: null });
-    };
 
     render() {
         if (this.state.hasError) {
@@ -44,37 +28,13 @@ export class ErrorBoundary extends React.Component {
                     <p style={{ marginBottom: '1.5rem', color: '#666' }}>
                         Por favor, recarga la página e inténtalo de nuevo.
                     </p>
-                    <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-                        <button
-                            type="button"
-                            className="btn btn-primary"
-                            onClick={() => window.location.reload()}
-                        >
-                            Recargar página
-                        </button>
-                        <button
-                            type="button"
-                            className="btn btn-outline-primary"
-                            onClick={() => window.location.href = '/'}
-                        >
-                            Ir al inicio
-                        </button>
-                    </div>
-                    {process.env.NODE_ENV === 'development' && this.state.error && (
-                        <details style={{ marginTop: '2rem', textAlign: 'left', maxWidth: '600px' }}>
-                            <summary style={{ cursor: 'pointer', color: '#666' }}>Detalles del error (solo desarrollo)</summary>
-                            <pre style={{ 
-                                background: '#f5f5f5', 
-                                padding: '1rem', 
-                                borderRadius: '4px',
-                                overflow: 'auto',
-                                fontSize: '0.85rem'
-                            }}>
-                                {this.state.error.toString()}
-                                {this.state.errorInfo && this.state.errorInfo.componentStack}
-                            </pre>
-                        </details>
-                    )}
+                    <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => window.location.reload()}
+                    >
+                        Recargar página
+                    </button>
                 </div>
             );
         }

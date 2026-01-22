@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Redirect } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { withRouter } from "react-router-dom";
 import Layout from "../core/Layout";
 import { signin, authenticate, isAuthenticated } from "../auth";
 import { getUserCart } from "../core/apiCore";
@@ -15,7 +15,7 @@ const ERRORES_ES = {
 
 const mensajeError = (msg) => (typeof msg === 'string' && ERRORES_ES[msg]) ? ERRORES_ES[msg] : msg;
 
-const Signin = () => {
+const Signin = ({ history }) => {
     const [values, setValues] = useState({
         email: "",
         password: "",
@@ -55,44 +55,44 @@ const Signin = () => {
                 setValues({ ...values, error: 'No se pudo guardar la sesión. Prueba en modo normal o libera espacio.', loading: false });
             };
             authenticate(data, () => {
-                try {
-                    const userId = data.user && data.user._id ? data.user._id : null;
-                    const token = data.token || '';
-                    
-                    if (userId && token) {
-                        getUserCart(userId, token).then(cartData => {
-                            try {
-                                if (cartData && !cartData.error && Array.isArray(cartData) && cartData.length > 0) {
-                                    try {
-                                        localStorage.setItem('cart', JSON.stringify(cartData));
-                                    } catch (_) {}
-                                }
-                            } catch (err) {
-                                console.error('Error procesando carrito:', err);
-                            }
-                            // Pequeño delay para asegurar que el estado esté listo antes de redirigir
-                            setTimeout(() => {
-                                setValues(prev => ({ ...prev, redirectToReferrer: true, loading: false }));
-                            }, 100);
-                        }).catch((err) => {
-                            console.error('Error obteniendo carrito:', err);
-                            // Aún así redirigir, el carrito no es crítico
-                            setTimeout(() => {
-                                setValues(prev => ({ ...prev, redirectToReferrer: true, loading: false }));
-                            }, 100);
-                        });
-                    } else {
-                        // Si no hay userId o token, redirigir de todas formas
-                        setTimeout(() => {
-                            setValues(prev => ({ ...prev, redirectToReferrer: true, loading: false }));
-                        }, 100);
+                const userId = data.user._id;
+                const token = data.token;
+                getUserCart(userId, token).then(cartData => {
+                    if (cartData && !cartData.error && Array.isArray(cartData) && cartData.length > 0) {
+                        try {
+                            localStorage.setItem('cart', JSON.stringify(cartData));
+                        } catch (_) {}
                     }
-                } catch (err) {
-                    console.error('Error en authenticate callback:', err);
+                    // Usar setTimeout para evitar conflictos de DOM durante el redirect
                     setTimeout(() => {
-                        setValues(prev => ({ ...prev, redirectToReferrer: true, loading: false }));
+                        const auth = isAuthenticated();
+                        if (auth && auth.user) {
+                            if (auth.user.role === 1) {
+                                history.push('/admin/dashboard');
+                            } else {
+                                history.push('/user/dashboard');
+                            }
+                        } else {
+                            history.push('/');
+                        }
                     }, 100);
-                }
+                    setValues({ ...values, loading: false });
+                }).catch(() => {
+                    // Usar setTimeout para evitar conflictos de DOM durante el redirect
+                    setTimeout(() => {
+                        const auth = isAuthenticated();
+                        if (auth && auth.user) {
+                            if (auth.user.role === 1) {
+                                history.push('/admin/dashboard');
+                            } else {
+                                history.push('/user/dashboard');
+                            }
+                        } else {
+                            history.push('/');
+                        }
+                    }, 100);
+                    setValues({ ...values, loading: false });
+                });
             }, onStorageError);
         }).catch(() => {
             setValues({ ...values, error: 'Error inesperado. Intenta de nuevo.', loading: false });
@@ -161,30 +161,22 @@ const Signin = () => {
             </div>
         );
 
-    const redirectUser = () => {
-        if (redirectToReferrer) {
-            // Esperar un momento para asegurar que la autenticación esté completamente guardada
-            // antes de redirigir, especialmente en móvil
-            const auth = isAuthenticated();
-            if (auth && auth.user) {
-                if (auth.user.role === 1) {
-                    return <Redirect to="/admin/dashboard" />;
-                } else {
-                    return <Redirect to="/user/dashboard" />;
-                }
-            }
-        }
-        // Verificar autenticación de forma segura
+    // Redirect si ya está autenticado
+    useEffect(() => {
         try {
             const auth = isAuthenticated();
             if (auth && auth.user) {
-                return <Redirect to="/" />;
+                if (auth.user.role === 1) {
+                    history.push('/admin/dashboard');
+                } else {
+                    history.push('/user/dashboard');
+                }
             }
         } catch (e) {
             // Si hay error al verificar autenticación, no redirigir
             console.error('Error checking authentication:', e);
         }
-    };
+    }, [history]);
 
     return (
         <Layout
@@ -196,10 +188,9 @@ const Signin = () => {
                 {showLoading()}
                 {showError()}
                 {signUpForm()}
-                {redirectUser()}
             </div>
         </Layout>
     );
 };
 
-export default Signin;
+export default withRouter(Signin);
