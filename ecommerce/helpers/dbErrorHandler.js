@@ -26,6 +26,8 @@ const uniqueMessage = error => {
  * Nota: Mongoose usa "errors", no "errorors"
  */
 exports.errorHandler = error => {
+    if (!error) return "Error desconocido";
+    
     let message = "";
 
     if (error.code) {
@@ -35,7 +37,7 @@ exports.errorHandler = error => {
                 message = uniqueMessage(error);
                 break;
             default:
-                message = "Something went wrong";
+                message = "Error en la base de datos";
         }
     } else if (error.errors) {
         const msgs = [];
@@ -43,9 +45,10 @@ exports.errorHandler = error => {
             const e = error.errors[key];
             if (e && e.message) msgs.push(`${key}: ${e.message}`);
         }
-        message = msgs.length ? msgs.join("; ") : (error.message || "Validation error");
+        message = msgs.length ? msgs.join("; ") : (error.message || "Error de validación");
     }
 
-    return message || error.message || "Unknown error";
+    const finalMessage = message || error.message || "Error desconocido";
+    return finalMessage.trim() || "Error desconocido";
 };
 

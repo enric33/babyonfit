@@ -142,15 +142,41 @@ exports.remove = async (req, res) => {
 };
 
 exports.update = async (req, res) => {
-    console.log('[UPDATE] Inicio update producto', req.product._id);
-    let form = new formidable.IncomingForm();
-    form.keepExtensions = true;
-    form.parse(req, async (err, fields, files) => {
+    try {
+        console.log('[UPDATE] Inicio update producto', req.product._id);
+        console.log('[UPDATE] Content-Type:', req.headers['content-type']);
+        console.log('[UPDATE] Method:', req.method);
+        console.log('[UPDATE] req.readable:', req.readable);
+        console.log('[UPDATE] req._readableState:', req._readableState ? 'exists' : 'null');
+        
+        // Timeout para formidable - si no recibe datos en 10 segundos, error
+        let parseTimeout = setTimeout(() => {
+            console.error('[UPDATE] TIMEOUT: formidable no recibió datos en 10 segundos');
+            if (!res.headersSent) {
+                return res.status(400).json({
+                    error: 'Timeout: el servidor no recibió los datos del formulario'
+                });
+            }
+        }, 10000);
+        
+        let form = new formidable.IncomingForm({
+            keepExtensions: true,
+            maxFileSize: 10 * 1024 * 1024,
+            multiples: false
+        });
+        
+        form.parse(req, async (err, fields, files) => {
+            clearTimeout(parseTimeout);
+        clearTimeout(parseTimeout);
+        
         if (err) {
             console.error('[UPDATE] Formidable parse error:', err);
-            return res.status(400).json({
-                error: 'Image could not be uploaded'
-            });
+            if (!res.headersSent) {
+                return res.status(400).json({
+                    error: 'Error al procesar los datos: ' + (err.message || 'Image could not be uploaded')
+                });
+            }
+            return;
         }
 
         console.log('[UPDATE] Raw fields recibidos:', JSON.stringify(fields));
@@ -204,18 +230,47 @@ exports.update = async (req, res) => {
             }
         }
 
+        // Verificar que se recibieron campos
+        if (!fields || Object.keys(fields).length === 0) {
+            console.error('[UPDATE] No se recibieron campos del formulario');
+            if (!res.headersSent) {
+                return res.status(400).json({
+                    error: 'No se recibieron datos del formulario. Verifica que el formulario se envíe correctamente.'
+                });
+            }
+            return;
+        }
+
         try {
             const result = await product.save();
             console.log('[UPDATE] OK guardado:', result._id, result.name, result.price);
-            res.json(result);
+            if (!res.headersSent) {
+                return res.json(result);
+            }
         } catch (saveErr) {
             const msg = errorHandler(saveErr);
-            console.error('[UPDATE] Error en save:', saveErr.message || saveErr, '→', msg);
-            return res.status(400).json({
-                error: msg || 'Error al guardar el producto'
+            const finalMsg = (msg && msg.trim()) ? msg : (saveErr.message || 'Error al guardar el producto');
+            console.error('[UPDATE] Error en save:', {
+                message: saveErr.message,
+                name: saveErr.name,
+                code: saveErr.code,
+                handlerMsg: msg,
+                finalMsg
+            });
+            if (!res.headersSent) {
+                return res.status(400).json({
+                    error: finalMsg
+                });
+            }
+        });
+    } catch (outerErr) {
+        console.error('[UPDATE] Error externo no capturado:', outerErr);
+        if (!res.headersSent) {
+            return res.status(500).json({
+                error: 'Error interno del servidor: ' + (outerErr.message || 'Error desconocido')
             });
         }
-    });
+    }
 };
 
 /**

@@ -149,22 +149,43 @@ export const updateProduct = (productId, userId, token, product) => {
         },
         body: product
     })
-        .then(response => {
+        .then(async response => {
             console.log('[updateProduct] status', response.status, response.statusText);
+            const contentType = response.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                const text = await response.text();
+                console.error('[updateProduct] Respuesta no es JSON:', text.substring(0, 200));
+                return { error: `Error del servidor (${response.status}): respuesta no válida` };
+            }
+            if (!response.ok) {
+                try {
+                    const errorData = await response.json();
+                    return errorData;
+                } catch (e) {
+                    return { error: `Error ${response.status}: ${response.statusText}` };
+                }
+            }
             return response.json();
         })
         .then(data => {
-            if (data && data.error) {
-                console.error('[updateProduct] error respuesta', data.error);
-            } else if (data && data._id) {
+            if (!data) {
+                console.error('[updateProduct] data es null/undefined');
+                return { error: 'El servidor no devolvió datos' };
+            }
+            if (data.error !== undefined) {
+                const errorMsg = (data.error && data.error.trim()) ? data.error : 'Error desconocido del servidor';
+                console.error('[updateProduct] error respuesta:', errorMsg);
+                return { error: errorMsg };
+            }
+            if (data._id) {
                 console.log('[updateProduct] OK', data._id, data.name, data.price);
             } else {
-                console.warn('[updateProduct] respuesta inesperada', data);
+                console.warn('[updateProduct] respuesta inesperada:', JSON.stringify(data).substring(0, 200));
             }
             return data;
         })
         .catch(err => {
             console.error('[updateProduct] catch', err);
-            return { error: 'Error in API call' };
+            return { error: `Error de conexión: ${err.message || 'Error in API call'}` };
         });
 };

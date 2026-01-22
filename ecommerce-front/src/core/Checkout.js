@@ -52,112 +52,94 @@ const Checkout = ({ products, setRun = f => f, run = undefined }) => {
     }, [userId, token]);
 
     const instanceRef = useRef(null);
-    const isInitializingRef = useRef(false);
-    const isMountedRef = useRef(true);
-
-    useEffect(() => {
-        // Marcar que el componente está montado
-        isMountedRef.current = true;
-        
-        return () => {
-            // Marcar que el componente se está desmontando
-            isMountedRef.current = false;
-        };
-    }, []);
 
     useEffect(() => {
         if (!data.clientToken || !dropInRef.current || products.length === 0) {
             return;
         }
 
-        // Evitar múltiples inicializaciones simultáneas
-        if (isInitializingRef.current) {
-            return;
-        }
-
         const cleanup = async () => {
             if (instanceRef.current) {
                 try {
-                    // Verificar que la instancia no esté ya destruida
-                    if (instanceRef.current && typeof instanceRef.current.teardown === 'function') {
-                        await instanceRef.current.teardown();
-                    }
+                    await instanceRef.current.teardown();
                 } catch (err) {
-                    // Ignorar todos los errores de teardown
-                    // (incluyendo METHOD_CALLED_AFTER_TEARDOWN)
+                    // Ignorar errores de teardown si ya fue destruido
+                    if (err.code !== 'METHOD_CALLED_AFTER_TEARDOWN') {
+                        console.warn('Error during teardown:', err);
+                    }
                 }
                 instanceRef.current = null;
             }
+            // Limpiar también el estado de instance
+            setData(prev => ({ ...prev, instance: {} }));
             if (dropInRef.current) {
                 dropInRef.current.innerHTML = '';
             }
         };
 
         const initializeDropin = async () => {
-            isInitializingRef.current = true;
+            await cleanup();
             
-            try {
-                await cleanup();
-                
-                // Verificar que el componente sigue montado y el contenedor existe
-                if (!isMountedRef.current || !dropInRef.current || !data.clientToken) {
-                    isInitializingRef.current = false;
-                    return;
+            if (!dropInRef.current || !data.clientToken) return;
+            
+            // Crear dropin con PayPal habilitado - usa estilos oficiales por defecto
+            dropin.create({
+                authorization: data.clientToken,
+                container: dropInRef.current,
+                paypal: {
+                    flow: 'checkout'
+                },
+                card: {
+                    cardholderName: {
+                        required: false
+                    }
                 }
-                
-                // Crear dropin solo con tarjetas de crédito (PayPal deshabilitado)
-                dropin.create({
-                    authorization: data.clientToken,
-                    container: dropInRef.current,
-                    card: {
-                        cardholderName: {
-                            required: false
+            }, (createErr, dropinInstance) => {
+                if (createErr) {
+                    // Si falla con PayPal, intentar sin PayPal (solo tarjetas de crédito)
+                    console.warn('PayPal not available, using credit card only:', createErr.message);
+                    if (dropInRef.current) {
+                        dropInRef.current.innerHTML = '';
+                    }
+                    
+                    dropin.create({
+                        authorization: data.clientToken,
+                        container: dropInRef.current,
+                        card: {
+                            cardholderName: {
+                                required: false
+                            }
                         }
-                    }
-                }, (createErr, dropinInstance) => {
-                    // Verificar que el componente sigue montado
-                    if (!isMountedRef.current) {
-                        // Si el componente se desmontó, limpiar la instancia
-                        if (dropinInstance && typeof dropinInstance.teardown === 'function') {
-                            dropinInstance.teardown().catch(() => {});
+                    }, (createErr2, dropinInstance2) => {
+                        if (createErr2) {
+                            console.error('Error creating dropin:', createErr2);
+                            setData(prev => ({ ...prev, error: 'Error cargando las opciones de pago. Actualiza la página.' }));
+                            return;
                         }
-                        isInitializingRef.current = false;
-                        return;
-                    }
-
-                    if (createErr) {
-                        console.error('Error creating dropin:', createErr);
-                        setData(prev => ({ ...prev, error: 'Error cargando las opciones de pago. Actualiza la página.' }));
-                        isInitializingRef.current = false;
-                        return;
-                    }
-
+                        instanceRef.current = dropinInstance2;
+                        setData(prev => ({ ...prev, instance: dropinInstance2, error: '' }));
+                    });
+                } else {
                     instanceRef.current = dropinInstance;
                     setData(prev => ({ ...prev, instance: dropinInstance, error: '' }));
-                    isInitializingRef.current = false;
-                });
-            } catch (err) {
-                console.error('Error initializing dropin:', err);
-                isInitializingRef.current = false;
-            }
+                }
+            });
         };
 
         initializeDropin();
 
         return () => {
-            isInitializingRef.current = false;
             if (instanceRef.current) {
-                try {
-                    if (typeof instanceRef.current.teardown === 'function') {
-                        instanceRef.current.teardown().catch(() => {
-                            // Ignorar todos los errores de teardown
-                        });
+                instanceRef.current.teardown().catch((err) => {
+                    // Ignorar errores de teardown si ya fue destruido
+                    if (err.code !== 'METHOD_CALLED_AFTER_TEARDOWN') {
+                        console.warn('Error during cleanup teardown:', err);
                     }
-                } catch (err) {
-                    // Ignorar errores
-                }
+                });
                 instanceRef.current = null;
             }
+            // Limpiar también el estado de instance
+            setData(prev => ({ ...prev, instance: {} }));
             if (dropInRef.current) {
                 dropInRef.current.innerHTML = '';
             }
@@ -203,18 +185,26 @@ const Checkout = ({ products, setRun = f => f, run = undefined }) => {
         }
         
         setData(prev => ({ ...prev, loading: true, error: '' }));
-        const instance = instanceRef.current;
+        const instance = instanceRef.current || data.instance;
         
-        // Verificar que la instancia existe
-        if (!instance) {
-            setData(prev => ({ ...prev, loading: false, error: 'El método de pago no se ha inicializado. Por favor, recarga la página.' }));
+        // Verificar que la instancia existe y no está destruida
+        if (!instance || !instanceRef.current) {
+            setData(prev => ({ ...prev, loading: false, error: 'El método de pago no se ha inicializado' }));
             return;
         }
 
-        // Verificar que la instancia no está destruida
-        if (typeof instance.requestPaymentMethod !== 'function') {
-            setData(prev => ({ ...prev, loading: false, error: 'El método de pago no está disponible. Por favor, recarga la página.' }));
-            return;
+        // Verificar que la instancia no está destruida intentando acceder a una propiedad segura
+        try {
+            if (typeof instance.requestPaymentMethod !== 'function') {
+                setData(prev => ({ ...prev, loading: false, error: 'El método de pago no está disponible. Por favor, recarga la página.' }));
+                return;
+            }
+        } catch (err) {
+            if (err.code === 'METHOD_CALLED_AFTER_TEARDOWN') {
+                setData(prev => ({ ...prev, loading: false, error: 'El método de pago expiró. Por favor, recarga la página.' }));
+                return;
+            }
+            throw err;
         }
 
         let nonce;

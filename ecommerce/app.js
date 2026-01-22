@@ -26,14 +26,17 @@ app.use(morgan('dev'));
 
 // Deshabilitar bodyParser para multipart/form-data (lo maneja formidable)
 app.use((req, res, next) => {
-    if (req.headers['content-type'] && req.headers['content-type'].includes('multipart/form-data')) {
+    const contentType = (req.headers['content-type'] || '').toLowerCase();
+    if (contentType.includes('multipart/form-data')) {
+        console.log('[app] Skipping bodyParser for multipart, Content-Type:', req.headers['content-type']);
         return next();
     }
     bodyParser.json()(req, res, next);
 });
 
 app.use((req, res, next) => {
-    if (req.headers['content-type'] && req.headers['content-type'].includes('multipart/form-data')) {
+    const contentType = (req.headers['content-type'] || '').toLowerCase();
+    if (contentType.includes('multipart/form-data')) {
         return next();
     }
     bodyParser.urlencoded({ extended: true })(req, res, next);
