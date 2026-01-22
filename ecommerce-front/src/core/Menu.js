@@ -35,9 +35,7 @@ const Menu = ({ history }) => {
                         to="/cart"
                     >
                         Carrito{" "}
-                        <sup>
-                            <small className="cart-badge">{itemTotal()}</small>
-                        </sup>
+                        <span className="cart-badge">{itemTotal()}</span>
                     </Link>
                 </li>
 
