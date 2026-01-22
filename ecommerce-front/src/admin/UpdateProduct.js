@@ -171,7 +171,10 @@ const UpdateProduct = ({ match }) => {
     };
 
     return (
-        <Layout title="Actualizar producto" description={`Hola ${user.name}, edita los detalles del producto.`}>
+        <Layout title="Actualizar producto" description={`Hola ${user.name}, edita los detalles del producto.`} className="container-fluid">
+            <div className="mb-3" style={{ marginLeft: '-15px', marginRight: '-15px', paddingLeft: '15px' }}>
+                <Link to="/admin/products" className="btn btn-outline-secondary">← Volver</Link>
+            </div>
             <div className="row">
                 <div className="col-md-8 offset-md-2">
                     {showLoading()}
