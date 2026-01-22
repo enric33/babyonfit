@@ -128,13 +128,27 @@ const Card = ({
       )
     );
   };
+
+  // Función para convertir saltos de línea en elementos <br />
+  const formatDescription = (text) => {
+    if (!text) return '';
+    const truncated = text.substring(0, 1000);
+    // Dividir por saltos de línea y crear elementos con <br />
+    return truncated.split('\n').map((line, index, array) => (
+      <React.Fragment key={index}>
+        {line}
+        {index < array.length - 1 && <br />}
+      </React.Fragment>
+    ));
+  };
+
   return (
     <div className="card ">
       <div className="card-header card-header-1 ">{product.name}</div>
       <div className="card-body">
         {shouldRedirect(redirect)}
         <ShowImage item={product} url="product" />
-        <p className="card-p  mt-2">{product.description.substring(0, 1000)} </p>
+        <p className="card-p  mt-2">{formatDescription(product.description)}</p>
         <p className="card-p black-10">{product.price} €</p>
         {showStock(product.quantity)}
         <br />

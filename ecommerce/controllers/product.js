@@ -88,9 +88,11 @@ exports.create = (req, res) => {
 
         // Crear objeto normalizado con los campos
         // Los cursos no requieren envío, siempre será false
+        // Preservar saltos de línea en la descripción - solo trim de espacios al inicio/final
+        const descriptionStr = String(description);
         const productData = {
             name: String(name).trim(),
-            description: String(description).trim(),
+            description: descriptionStr.trim(), // trim solo elimina espacios al inicio/final, preserva \n
             price: priceNum, // Usar el número parseado para preservar precisión
             quantity: quantityNum,
             shipping: false // Los cursos son digitales, no requieren envío
@@ -185,7 +187,11 @@ exports.update = async (req, res) => {
         let quantity = fields.quantity != null ? (Array.isArray(fields.quantity) ? fields.quantity[0] : fields.quantity) : undefined;
 
         if (typeof name === 'string') name = name.trim();
-        if (typeof description === 'string') description = description.trim();
+        // Preservar saltos de línea en la descripción - trim solo elimina espacios al inicio/final
+        if (typeof description === 'string') {
+            // trim() de JavaScript preserva los saltos de línea internos (\n)
+            description = description.trim();
+        }
         
         // Para precio: preservar decimales exactos usando parseFloat del string original
         let priceNum = NaN;
