@@ -222,7 +222,7 @@ const AddProduct = () => {
     return (
         <Layout title="Agregar un nuevo producto" description={`Hola ${user.name}, ¿listo para agregar un nuevo producto?`} className="container-fluid add-product-page">
             <div className="mb-3" style={{ marginLeft: '-15px', marginRight: '-15px', paddingLeft: '15px' }}>
-                <Link to="/admin/dashboard" className="btn btn-outline-secondary">← Volver</Link>
+                <Link to="/admin/dashboard" className="btn btn-outline-primary">← Volver</Link>
             </div>
             <div className="row add-product-row">
                 <div className="col-12 col-lg-10 col-xl-8 mx-auto add-product-col">

@@ -8,21 +8,11 @@ const ManageProducts = () => {
     const [products, setProducts] = useState([]);
 
     const auth = isAuthenticated();
-    
-    // Validación defensiva: si no hay autenticación, mostrar mensaje
-    if (!auth || !auth.user || !auth.token) {
-        return (
-            <Layout
-                title="Administrar productos"
-                description="Por favor inicia sesión"
-                className="container-fluid"
-            />
-        );
-    }
-    
-    const { user, token } = auth;
+    const user = auth && auth.user ? auth.user : null;
+    const token = auth && auth.token ? auth.token : '';
 
     const loadProducts = () => {
+        if (!token) return;
         console.log('[ManageProducts] loadProducts llamando API...');
         getProducts().then(data => {
             if (data.error) {
@@ -36,6 +26,7 @@ const ManageProducts = () => {
     };
 
     const destroy = productId => {
+        if (!user || !token) return;
         deleteProduct(productId, user._id, token).then(data => {
             if (data.error) {
                 console.log(data.error);
@@ -46,8 +37,22 @@ const ManageProducts = () => {
     };
 
     useEffect(() => {
-        loadProducts();
+        if (token) {
+            loadProducts();
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    // Validación defensiva: si no hay autenticación, mostrar mensaje
+    if (!auth || !auth.user || !auth.token) {
+        return (
+            <Layout
+                title="Administrar productos"
+                description="Por favor inicia sesión"
+                className="container-fluid"
+            />
+        );
+    }
 
     return (
         <Layout
@@ -56,7 +61,7 @@ const ManageProducts = () => {
             className="container-fluid"
         >
             <div className="mb-3" style={{ marginLeft: '-15px', marginRight: '-15px', paddingLeft: '15px' }}>
-                <Link to="/admin/dashboard" className="btn btn-outline-secondary">← Volver</Link>
+                <Link to="/admin/dashboard" className="btn btn-outline-primary">← Volver</Link>
             </div>
             <div className="row">
                 <div className="col-12">

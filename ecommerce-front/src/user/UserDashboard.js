@@ -9,17 +9,15 @@ const Dashboard = () => {
     const [history, setHistory] = useState([]);
 
     const auth = isAuthenticated();
-    
-    // Validación defensiva: si no hay autenticación, mostrar mensaje
-    if (!auth || !auth.user) {
-        return <Layout title="Panel" description="Por favor inicia sesión" />;
-    }
-    
-    const user = auth.user;
-    const { _id, name, email, role } = user;
-    const token = auth.token || '';
+    const user = auth && auth.user ? auth.user : null;
+    const _id = user ? user._id : null;
+    const name = user ? user.name : '';
+    const email = user ? user.email : '';
+    const role = user ? user.role : 0;
+    const token = auth && auth.token ? auth.token : '';
 
     const init = (userId, token) => {
+        if (!userId || !token) return;
         getPurchaseHistory(userId, token).then(data => {
             if (data && data.error) {
                 console.log(data.error);
