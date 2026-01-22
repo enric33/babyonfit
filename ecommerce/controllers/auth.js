@@ -16,8 +16,7 @@ exports.signup = async (req, res) => {
         });
     } catch (err) {
             return res.status(400).json({
-                // error: errorHandler(err)
-                error: 'Email is taken'
+                error: 'Ese correo ya está registrado'
             });
         }
 };
@@ -51,7 +50,7 @@ exports.signin = async (req, res) => {
     
     if (!email || !password) {
         return res.status(400).json({
-            error: 'Email and password are required'
+            error: 'El correo y la contraseña son obligatorios'
         });
     }
     
@@ -73,7 +72,7 @@ exports.signin = async (req, res) => {
             console.log('All emails in DB:', allUsers.map(u => u.email));
             
             return res.status(400).json({
-                error: 'User with that email does not exist. Please signup'
+                error: 'No existe un usuario con ese correo. Regístrate primero'
             });
         }
         
@@ -84,7 +83,7 @@ exports.signin = async (req, res) => {
         
         if (!isAuthenticated) {
             return res.status(401).json({
-                error: 'Email and password dont match'
+                error: 'El correo y la contraseña no coinciden'
             });
         }
         
@@ -99,8 +98,8 @@ exports.signin = async (req, res) => {
     } catch (err) {
         console.error('Signin error:', err);
         return res.status(400).json({
-            error: 'Error finding user: ' + err.message
-    });
+            error: 'Error al buscar usuario. Intenta de nuevo.'
+        });
     }
 };
 
@@ -119,7 +118,7 @@ exports.isAuth = (req, res, next) => {
     let user = req.profile && req.auth && req.profile._id == req.auth._id;
     if (!user) {
         return res.status(403).json({
-            error: 'Access denied'
+            error: 'Acceso denegado'
         });
     }
     next();
@@ -128,7 +127,7 @@ exports.isAuth = (req, res, next) => {
 exports.isAdmin = (req, res, next) => {
     if (req.profile.role !== 1) {
         return res.status(403).json({
-            error: 'Admin resourse! Access denied'
+            error: 'Recurso de administrador. Acceso denegado'
         });
     }
     next();

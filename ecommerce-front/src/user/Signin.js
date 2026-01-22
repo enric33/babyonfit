@@ -4,6 +4,17 @@ import Layout from "../core/Layout";
 import { signin, authenticate, isAuthenticated } from "../auth";
 import { getUserCart } from "../core/apiCore";
 
+const ERRORES_ES = {
+    'Email and password are required': 'El correo y la contraseña son obligatorios',
+    'Email and password dont match': 'El correo y la contraseña no coinciden',
+    'User with that email does not exist. Please signup': 'No existe un usuario con ese correo. Regístrate primero',
+    'Email is taken': 'Ese correo ya está registrado',
+    'Access denied': 'Acceso denegado',
+    'Admin resourse! Access denied': 'Recurso de administrador. Acceso denegado'
+};
+
+const mensajeError = (msg) => (typeof msg === 'string' && ERRORES_ES[msg]) ? ERRORES_ES[msg] : msg;
+
 const Signin = () => {
     const [values, setValues] = useState({
         email: "",
@@ -14,45 +25,51 @@ const Signin = () => {
     });
 
     const { email, password, loading, error, redirectToReferrer } = values;
-    const auth = isAuthenticated();
-    const user = auth ? auth.user : null;
+    let auth = false;
+    let user = null;
+    try {
+        auth = isAuthenticated();
+        user = auth ? auth.user : null;
+    } catch (_) {
+        auth = false;
+        user = null;
+    }
 
     const handleChange = name => event => {
-        setValues({ ...values, error: false, [name]: event.target.value });
+        setValues({ ...values, error: "", [name]: event.target.value });
     };
 
     const clickSubmit = event => {
         event.preventDefault();
-        setValues({ ...values, error: false, loading: true });
+        setValues({ ...values, error: "", loading: true });
         signin({ email, password }).then(data => {
-            console.log('Signin response:', data);
             if (data && data.error) {
-                setValues({ ...values, error: data.error, loading: false });
-            } else if (data && data.token && data.user) {
-                authenticate(data, () => {
-                    // Cargar el carrito del usuario desde el backend
-                    const userId = data.user._id;
-                    const token = data.token;
-                    getUserCart(userId, token).then(cartData => {
-                        if (cartData && !cartData.error && Array.isArray(cartData) && cartData.length > 0) {
-                            // Restaurar el carrito del usuario en localStorage
-                            localStorage.setItem('cart', JSON.stringify(cartData));
-                        }
-                        setValues({
-                            ...values,
-                            redirectToReferrer: true
-                        });
-                    }).catch(err => {
-                        console.error('Error loading user cart:', err);
-                        setValues({
-                            ...values,
-                            redirectToReferrer: true
-                        });
-                    });
-                });
-            } else {
-                setValues({ ...values, error: 'Respuesta inválida del servidor', loading: false });
+                setValues({ ...values, error: mensajeError(data.error), loading: false });
+                return;
             }
+            if (!data || !data.token || !data.user) {
+                setValues({ ...values, error: 'Respuesta inválida del servidor', loading: false });
+                return;
+            }
+            const onStorageError = () => {
+                setValues({ ...values, error: 'No se pudo guardar la sesión. Prueba en modo normal o libera espacio.', loading: false });
+            };
+            authenticate(data, () => {
+                const userId = data.user._id;
+                const token = data.token;
+                getUserCart(userId, token).then(cartData => {
+                    if (cartData && !cartData.error && Array.isArray(cartData) && cartData.length > 0) {
+                        try {
+                            localStorage.setItem('cart', JSON.stringify(cartData));
+                        } catch (_) {}
+                    }
+                    setValues({ ...values, redirectToReferrer: true, loading: false });
+                }).catch(() => {
+                    setValues({ ...values, redirectToReferrer: true, loading: false });
+                });
+            }, onStorageError);
+        }).catch(() => {
+            setValues({ ...values, error: 'Error inesperado. Intenta de nuevo.', loading: false });
         });
     };
 

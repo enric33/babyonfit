@@ -16,29 +16,32 @@ const Signup = () => {
     const { name, email, password, passwordConfirmation, success, error } = values;
 
     const handleChange = name => event => {
-        setValues({ ...values, error: false, [name]: event.target.value });
+        setValues({ ...values, error: '', [name]: event.target.value });
+    };
+
+    const mensajeError = (msg) => {
+        const map = { 'Email is taken': 'Ese correo ya está registrado' };
+        return (typeof msg === 'string' && map[msg]) ? map[msg] : msg;
     };
 
     const clickSubmit = event => {
         event.preventDefault();
-        
-        // Validar que las contraseñas coincidan
+
         if (password !== passwordConfirmation) {
             setValues({ ...values, error: 'Las contraseñas no coinciden', success: false });
             return;
         }
-        
-        // Validar que la contraseña no esté vacía
         if (!password || password.length < 6) {
             setValues({ ...values, error: 'La contraseña debe tener al menos 6 caracteres', success: false });
             return;
         }
-        
-        setValues({ ...values, error: false });
+        setValues({ ...values, error: '' });
         signup({ name, email, password }).then(data => {
             if (data && data.error) {
-                setValues({ ...values, error: data.error, success: false });
-            } else if (data) {
+                setValues({ ...values, error: mensajeError(data.error), success: false });
+                return;
+            }
+            if (data) {
                 setValues({
                     ...values,
                     name: '',
@@ -49,6 +52,8 @@ const Signup = () => {
                     success: true
                 });
             }
+        }).catch(() => {
+            setValues({ ...values, error: 'Error al crear la cuenta. Intenta de nuevo.', success: false });
         });
     };
 

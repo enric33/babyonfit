@@ -47,9 +47,20 @@ export const signin = user => {
         });
 };
 
-export const authenticate = (data, next) => {
+export const authenticate = (data, next, onError) => {
     if (typeof window !== 'undefined') {
-        localStorage.setItem('jwt', JSON.stringify(data));
+        try {
+            localStorage.setItem('jwt', JSON.stringify(data));
+            next();
+        } catch (e) {
+            console.error('Error al guardar sesión (localStorage):', e);
+            if (typeof onError === 'function') {
+                onError(e);
+            } else {
+                next();
+            }
+        }
+    } else {
         next();
     }
 };
@@ -71,29 +82,23 @@ export const signout = next => {
 };
 
 export const isAuthenticated = () => {
-    if (typeof window == 'undefined') {
+    if (typeof window === 'undefined') {
         return false;
     }
-    const jwt = localStorage.getItem('jwt');
-    if (jwt) {
-        try {
+    try {
+        const jwt = localStorage.getItem('jwt');
+        if (jwt) {
             const parsed = JSON.parse(jwt);
-            // Validar que tenga la estructura esperada
             if (parsed && parsed.token && parsed.user && parsed.user._id) {
                 return parsed;
-            } else {
-                // Si el formato es inválido, limpiar el localStorage
-                console.warn('Token con formato inválido, limpiando...');
-                localStorage.removeItem('jwt');
-                return false;
             }
-        } catch (e) {
-            // Si no se puede parsear, limpiar el localStorage
-            console.warn('Error al parsear token, limpiando...', e);
-            localStorage.removeItem('jwt');
+            try { localStorage.removeItem('jwt'); } catch (_) {}
             return false;
         }
-    } else {
+        return false;
+    } catch (e) {
+        console.warn('Error al leer sesión (localStorage):', e);
+        try { localStorage.removeItem('jwt'); } catch (_) {}
         return false;
     }
 };
