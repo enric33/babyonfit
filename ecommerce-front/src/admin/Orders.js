@@ -36,6 +36,7 @@ const Orders = () => {
         moment.locale("es");
         loadOrders();
         loadStatusValues();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const showOrdersLength = () => {

@@ -27,7 +27,6 @@ const AddProduct = () => {
         loading,
         error,
         createdProduct,
-        redirectToProfile,
         formData
     } = values;
 
@@ -39,6 +38,7 @@ const AddProduct = () => {
 
     useEffect(() => {
         init();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const handleChange = name => event => {

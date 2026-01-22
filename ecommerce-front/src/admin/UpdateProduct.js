@@ -54,6 +54,7 @@ const UpdateProduct = ({ match }) => {
 
     useEffect(() => {
         init(match.params.productId);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const handleChange = name => event => {

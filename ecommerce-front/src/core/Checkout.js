@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { getProducts, getBraintreeClientToken, processPayment, createOrder } from './apiCore';
+import { getBraintreeClientToken, processPayment, createOrder } from './apiCore';
 import { emptyCart } from './cartHelpers';
-import Card from './Card';
 import { isAuthenticated } from '../auth';
 import { Link } from 'react-router-dom';
 import dropin from 'braintree-web-drop-in';
@@ -54,7 +53,10 @@ const Checkout = ({ products, setRun = f => f, run = undefined }) => {
     const instanceRef = useRef(null);
 
     useEffect(() => {
-        if (!data.clientToken || !dropInRef.current || products.length === 0) {
+        // Capturar referencias al inicio del efecto para usar en cleanup
+        const currentDropInRef = dropInRef.current;
+        
+        if (!data.clientToken || !currentDropInRef || products.length === 0) {
             return;
         }
 
@@ -72,20 +74,22 @@ const Checkout = ({ products, setRun = f => f, run = undefined }) => {
             }
             // Limpiar también el estado de instance
             setData(prev => ({ ...prev, instance: {} }));
-            if (dropInRef.current) {
-                dropInRef.current.innerHTML = '';
+            if (currentDropInRef) {
+                currentDropInRef.innerHTML = '';
             }
         };
 
         const initializeDropin = async () => {
             await cleanup();
             
-            if (!dropInRef.current || !data.clientToken) return;
+            // Verificar nuevamente la referencia antes de usar
+            const ref = dropInRef.current;
+            if (!ref || !data.clientToken) return;
             
             // Crear dropin con PayPal habilitado - usa estilos oficiales por defecto
             dropin.create({
                 authorization: data.clientToken,
-                container: dropInRef.current,
+                container: ref,
                 paypal: {
                     flow: 'checkout'
                 },
@@ -98,13 +102,14 @@ const Checkout = ({ products, setRun = f => f, run = undefined }) => {
                 if (createErr) {
                     // Si falla con PayPal, intentar sin PayPal (solo tarjetas de crédito)
                     console.warn('PayPal not available, using credit card only:', createErr.message);
-                    if (dropInRef.current) {
-                        dropInRef.current.innerHTML = '';
+                    const ref2 = dropInRef.current;
+                    if (ref2) {
+                        ref2.innerHTML = '';
                     }
                     
                     dropin.create({
                         authorization: data.clientToken,
-                        container: dropInRef.current,
+                        container: ref2,
                         card: {
                             cardholderName: {
                                 required: false
@@ -129,8 +134,10 @@ const Checkout = ({ products, setRun = f => f, run = undefined }) => {
         initializeDropin();
 
         return () => {
-            if (instanceRef.current) {
-                instanceRef.current.teardown().catch((err) => {
+            const currentInstance = instanceRef.current;
+            
+            if (currentInstance) {
+                currentInstance.teardown().catch((err) => {
                     // Ignorar errores de teardown si ya fue destruido
                     if (err.code !== 'METHOD_CALLED_AFTER_TEARDOWN') {
                         console.warn('Error during cleanup teardown:', err);
@@ -140,8 +147,8 @@ const Checkout = ({ products, setRun = f => f, run = undefined }) => {
             }
             // Limpiar también el estado de instance
             setData(prev => ({ ...prev, instance: {} }));
-            if (dropInRef.current) {
-                dropInRef.current.innerHTML = '';
+            if (currentDropInRef) {
+                currentDropInRef.innerHTML = '';
             }
         };
     }, [data.clientToken, products.length]);
@@ -208,7 +215,7 @@ const Checkout = ({ products, setRun = f => f, run = undefined }) => {
         }
 
         let nonce;
-        let getNonce = instance
+        instance
             .requestPaymentMethod()
             .then(paymentMethodData => {
                 nonce = paymentMethodData.nonce;

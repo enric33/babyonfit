@@ -5,7 +5,6 @@ import { getProducts } from "./apiCore";
 
 const Shop = () => {
     const [error, setError] = useState(false);
-    const [limit] = useState(6);
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
 
