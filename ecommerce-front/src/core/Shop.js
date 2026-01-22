@@ -32,13 +32,13 @@ const Shop = () => {
 
     return (
         <Layout
-            title="Tienda"
+            title="Nuestros planes"
             description="Explora todos nuestros productos"
             className="container-fluid"
         >
             <div className="row">
                 <div className="col-12">
-                    <h2 className="mb-4">Productos</h2>
+                    <h2 className="mb-4" translate="no">Nuestros planes</h2>
                     {showLoading()}
                     <div className="row">
                         {products.map((product, i) => (

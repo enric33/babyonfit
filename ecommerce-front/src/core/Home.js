@@ -21,7 +21,7 @@ const Home = () => {
                             
                             <p>Tras mis dos embarazos, experimenté de primera mano el escaso conocimiento que existía sobre el entrenamiento seguro y eficaz durante el embarazo y el post parto. Esa vivencia personal despertó en mí una gran motivación por formarme y ayudar a otras mujeres a vivir esta etapa con fuerza, confianza y bienestar. Decidí entonces especializarme y realicé dos másteres en Entrenamiento durante el Embarazo, Post Parto y Suelo Pélvico, adquiriendo una visión integral del cuerpo femenino y su evolución a lo largo de las distintas etapas de la vida.</p>
                             
-                            <p>De esa pasión nació "BabyOnFit", un proyecto dedicado al entrenamiento consciente y adaptado a la mujer, con el objetivo de acompañarla desde el embarazo hasta la recuperación post parto, siempre priorizando la salud, la fuerza y el bienestar.</p>
+                            <p>De esa pasión nació "<span translate="no">BabyOnFit</span>", un proyecto dedicado al entrenamiento consciente y adaptado a la mujer, con el objetivo de acompañarla desde el embarazo hasta la recuperación post parto, siempre priorizando la salud, la fuerza y el bienestar.</p>
                             
                             <p>He trabajado en diferentes estudios de la ciudad de Valencia, impartiendo clases grupales y ofreciendo servicios de entrenamiento personal a domicilio.</p>
                             
@@ -43,7 +43,7 @@ const Home = () => {
                             <li>Entrena durante todo el embarazo con nosotros, practica desde el inicio al final de la gestación.</li>
                             <li>Ejercicio adaptado a tus necesidades, respetando tu suelo pélvico y faja abdominal.</li>
                             <li>Combinación de ejercicios de fuerza, y de movilidad.</li>
-                            <li>Coach BabyOnFit especialista en embarazo y posparto, disponible para resolver todas tus dudas.</li>
+                            <li>Coach <span translate="no">BabyOnFit</span> especialista en embarazo y posparto, disponible para resolver todas tus dudas.</li>
                             <li>Seguimos las recomendaciones más actualizadas del American College of Obstetricians and Gynecologists (ACOG).</li>
                         </ul>
                     </div>
@@ -61,7 +61,7 @@ const Home = () => {
                             <li>Ejercicios adaptados según el tipo de parto.</li>
                             <li>Recupera tu faja abdominal y suelo pélvico de forma respetuosa.</li>
                             <li>Combinación de ejercicios de fuerza con movilidad y suelo pélvico.</li>
-                            <li>Coach de BabyOnFit especialista en posparto disponible para resolver todas tus dudas.</li>
+                            <li>Coach de <span translate="no">BabyOnFit</span> especialista en posparto disponible para resolver todas tus dudas.</li>
                         </ul>
                     </div>
                 </div>

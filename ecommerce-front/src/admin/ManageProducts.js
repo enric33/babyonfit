@@ -57,7 +57,7 @@ const ManageProducts = () => {
     return (
         <Layout
             title="Administrar productos"
-            description="Gestiona todos los productos de la tienda"
+            description="Gestiona todos los programas"
             className="container-fluid"
         >
             <div className="mb-3" style={{ marginLeft: '-15px', marginRight: '-15px', paddingLeft: '15px' }}>

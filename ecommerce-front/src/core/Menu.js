@@ -9,7 +9,7 @@ const Menu = ({ history }) => {
 
     return (
         <nav className="main-nav">
-            <div className="nav-brand">BabyOnFit</div>
+            <div className="nav-brand" translate="no">BabyOnFit</div>
             <ul className="nav-links">
                 <li className="nav-item">
                     <Link
@@ -24,8 +24,9 @@ const Menu = ({ history }) => {
                     <Link
                         className={`nav-link modern-nav-link ${activeClass("/shop")}`}
                         to="/shop"
+                        translate="no"
                     >
-                        Tienda
+                        Nuestros planes
                     </Link>
                 </li>
 

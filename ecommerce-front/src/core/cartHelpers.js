@@ -1,4 +1,55 @@
 import { API } from '../config';
+import { read } from './apiCore';
+
+// Función para sincronizar los productos del carrito con los datos actuales del backend
+export const syncCartProducts = async () => {
+    if (typeof window === 'undefined') {
+        return [];
+    }
+
+    const cart = getCart();
+    if (cart.length === 0) {
+        return cart;
+    }
+
+    try {
+        // Obtener datos actualizados de cada producto del backend
+        const updatedCart = await Promise.all(
+            cart.map(async (cartItem) => {
+                try {
+                    // Obtener el producto actualizado del backend
+                    const updatedProduct = await read(cartItem._id);
+                    
+                    if (updatedProduct && !updatedProduct.error) {
+                        // Mantener la cantidad del carrito y actualizar el resto de la información
+                        return {
+                            ...updatedProduct,
+                            count: cartItem.count || 1
+                        };
+                    } else {
+                        // Si el producto no existe o hay error, mantener el item original
+                        console.warn(`Producto ${cartItem._id} no encontrado, manteniendo datos del carrito`);
+                        return cartItem;
+                    }
+                } catch (error) {
+                    console.error(`Error al sincronizar producto ${cartItem._id}:`, error);
+                    // En caso de error, mantener el item original
+                    return cartItem;
+                }
+            })
+        );
+
+        // Actualizar el localStorage con los productos sincronizados
+        localStorage.setItem('cart', JSON.stringify(updatedCart));
+        syncCartToBackend(updatedCart);
+        
+        return updatedCart;
+    } catch (error) {
+        console.error('Error al sincronizar el carrito:', error);
+        // En caso de error, retornar el carrito original
+        return cart;
+    }
+};
 
 // Función helper para sincronizar el carrito con el backend
 const syncCartToBackend = (cart) => {
