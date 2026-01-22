@@ -63,35 +63,37 @@ const Signin = ({ history }) => {
                             localStorage.setItem('cart', JSON.stringify(cartData));
                         } catch (_) {}
                     }
-                    // Usar setTimeout para evitar conflictos de DOM durante el redirect
-                    setTimeout(() => {
-                        const auth = isAuthenticated();
-                        if (auth && auth.user) {
-                            if (auth.user.role === 1) {
-                                history.push('/admin/dashboard');
+                    // No actualizar estado, solo hacer redirect después de que React termine de renderizar
+                    requestAnimationFrame(() => {
+                        setTimeout(() => {
+                            const auth = isAuthenticated();
+                            if (auth && auth.user) {
+                                if (auth.user.role === 1) {
+                                    history.push('/admin/dashboard');
+                                } else {
+                                    history.push('/user/dashboard');
+                                }
                             } else {
-                                history.push('/user/dashboard');
+                                history.push('/');
                             }
-                        } else {
-                            history.push('/');
-                        }
-                    }, 100);
-                    setValues({ ...values, loading: false });
+                        }, 0);
+                    });
                 }).catch(() => {
-                    // Usar setTimeout para evitar conflictos de DOM durante el redirect
-                    setTimeout(() => {
-                        const auth = isAuthenticated();
-                        if (auth && auth.user) {
-                            if (auth.user.role === 1) {
-                                history.push('/admin/dashboard');
+                    // No actualizar estado, solo hacer redirect después de que React termine de renderizar
+                    requestAnimationFrame(() => {
+                        setTimeout(() => {
+                            const auth = isAuthenticated();
+                            if (auth && auth.user) {
+                                if (auth.user.role === 1) {
+                                    history.push('/admin/dashboard');
+                                } else {
+                                    history.push('/user/dashboard');
+                                }
                             } else {
-                                history.push('/user/dashboard');
+                                history.push('/');
                             }
-                        } else {
-                            history.push('/');
-                        }
-                    }, 100);
-                    setValues({ ...values, loading: false });
+                        }, 0);
+                    });
                 });
             }, onStorageError);
         }).catch(() => {

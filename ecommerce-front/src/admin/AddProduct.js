@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '../core/Layout';
 import { isAuthenticated } from '../auth';
-import { Link } from 'react-router-dom';
+import { Link, withRouter } from 'react-router-dom';
 import { createProduct } from './apiAdmin';
 
-const AddProduct = () => {
+const AddProduct = ({ history }) => {
     const [values, setValues] = useState({
         name: '',
         description: '',
@@ -100,16 +100,12 @@ const AddProduct = () => {
             if (data && data.error) {
                 setValues(prev => ({ ...prev, error: data.error, loading: false }));
             } else if (data) {
-                setValues({
-                    ...values,
-                    name: '',
-                    description: '',
-                    photo: '',
-                    price: '',
-                    quantity: '',
-                    loading: false,
-                    createdProduct: data.name,
-                    formData: new FormData()
+                console.log('[AddProduct] submit OK, redirigiendo a /admin/products');
+                // No actualizar estado, solo hacer redirect después de que React termine de renderizar
+                requestAnimationFrame(() => {
+                    setTimeout(() => {
+                        history.push('/admin/products');
+                    }, 0);
                 });
             } else {
                 setValues(prev => ({ ...prev, error: 'Respuesta inesperada del servidor', loading: false }));
@@ -240,4 +236,4 @@ const AddProduct = () => {
     );
 };
 
-export default AddProduct;
+export default withRouter(AddProduct);

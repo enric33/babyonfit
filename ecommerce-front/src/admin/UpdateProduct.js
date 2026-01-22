@@ -119,10 +119,12 @@ const UpdateProduct = ({ match, history }) => {
                 setValues({ ...values, error: data.error, loading: false });
             } else if (data && data._id) {
                 console.log('[UpdateProduct] submit OK, redirigiendo a /admin/products');
-                // Usar setTimeout para evitar conflictos de DOM durante el redirect
-                setTimeout(() => {
-                    history.push('/admin/products');
-                }, 100);
+                // No actualizar estado, solo hacer redirect después de que React termine de renderizar
+                requestAnimationFrame(() => {
+                    setTimeout(() => {
+                        history.push('/admin/products');
+                    }, 0);
+                });
             } else {
                 console.error('[UpdateProduct] submit respuesta inesperada', data);
                 setValues({ ...values, error: 'Respuesta inesperada del servidor', loading: false });
